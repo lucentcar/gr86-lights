@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GR86 ambient lights</title>
+<meta name="claude:search" content="A phone remote for a car's Bluetooth ambient lighting controller (LEDCAR). Connect over Web Bluetooth, then turn the lights on or off, pick and save solid colors, set brightness, choose one of 210 moving effects, change speed, and build custom color gradients. Dark, night-themed control panel like a car's own lighting menu.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0e11;--card:#161a1f;--line:#262c33;--ink:#eef2f5;--mute:#93a0ab;--acc:#19d3c5;--warn:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:32px;line-height:1.05;margin:8px 0 4px;font-weight:800}
+h2{font-size:19px;margin:0 0 12px;font-weight:800}
+section{background:var(--card);border-radius:16px;padding:16px;margin-top:14px}
+button{font:inherit;font-weight:700;color:var(--ink);background:#222830;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);color:#04201d;border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.hero{border-radius:18px;padding:20px;background:linear-gradient(90deg,var(--c1,#ff0000),var(--c2,#0000ff));transition:background .3s}
+.hero .in{background:rgba(12,14,17,.82);border-radius:12px;padding:14px}
+#status{font-weight:700}
+#status.on{color:var(--acc)}
+</style>
+<div class="hero" id="hero"><div class="in">
+<h1>GR86 ambient lights</h1>
+<p class="muted" style="margin:0 0 12px">For the LEDCAR-01 controller. Open this page in Safari with WebBLE turned on, or in Bluefy.</p>
+<div class="row"><button class="pri" id="connect">Connect to lights</button><button id="disc">Disconnect</button><span id="status">Not connected</span></div>
+<p class="muted" id="nobt" hidden style="color:var(--warn)">This browser can't use Bluetooth. Open this page in Safari with the WebBLE extension allowed, or in the Bluefy browser.</p>
+</div></div>
+
+<section>
+<h2>Power</h2>
+<div class="row"><button id="on" class="pri">On</button><button id="off">Off</button></div>
+</section>
+
+<style>
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:12px}
+.sw button{padding:0;height:44px;border-radius:10px;border:2px solid var(--line)}
+#pick{width:64px;height:48px;border:0;background:none;padding:0}
+</style>
+<section>
+<h2>Solid color</h2>
+<div class="row"><input type="color" id="pick" value="#ff0000" aria-label="Pick a color"><button id="send">Set color</button><button id="save">Save color</button></div>
+<p class="muted" style="margin:10px 0 0">Saved colors (tap to use, long-press to delete)</p>
+<div class="sw" id="saved"></div>
+</section>
+
+<section>
+<h2>Brightness <span class="muted" id="bv">100%</span></h2>
+<input type="range" id="bri" min="0" max="100" value="100" aria-label="Brightness">
+</section>
+
+<style>
+#eff{width:90px;font:inherit;font-size:18px;font-weight:800;background:#0f1215;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+</style>
+<section>
+<h2>Moving effects (DMX)</h2>
+<div class="row"><button id="prev" aria-label="Previous effect">−</button><input id="eff" type="number" min="1" max="210" value="1" inputmode="numeric" aria-label="Effect number"><button id="next" aria-label="Next effect">+</button><button id="go" class="pri">Play</button></div>
+<p class="muted" style="margin:10px 0 4px">Effects 1–210. Speed: <span id="sv">50</span></p>
+<input type="range" id="spd" min="1" max="100" value="50" aria-label="Speed">
+<p class="muted" style="margin:10px 0 4px">Favorites</p>
+<div class="row" id="favs"></div>
+<div class="row" style="margin-top:8px"><button id="fav">Save this effect</button></div>
+</section>
+
+<style>
+.grad{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.grad input{width:52px;height:44px;border:0;padding:0;background:none}
+</style>
+<section>
+<h2>Custom gradient <span class="muted">(beta)</span></h2>
+<p class="muted" style="margin:0">Pick 2 or more colors, then Play. Based on the one gradient we recorded, so some combinations may behave differently.</p>
+<div class="grad" id="gcols"></div>
+<div class="row"><button id="gadd">+ Color</button><button id="grem">− Color</button><button id="gplay" class="pri">Play gradient</button><button id="gsave">Save gradient</button></div>
+<div class="row" id="gsaved" style="margin-top:10px"></div>
+</section>
+
+<section>
+<h2>Last command sent</h2>
+<p class="muted" id="log" style="font-family:ui-monospace,monospace;margin:0;overflow-wrap:anywhere">none yet</p>
+</section>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let ch=null, dev=null, mode=2, q=Promise.resolve(), pending=null, timer=null;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hex=b=>b.map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
+const frame=b=>[0x7B,...b,0xBF];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+
+function send(bytes){
+  const f=frame(bytes);
+  $('log').textContent=hex(f);
+  if(!ch){$('status').textContent='Not connected';return}
+  q=q.then(()=>(ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(new Uint8Array(f)):ch.writeValue(new Uint8Array(f)))).then(()=>new Promise(r=>setTimeout(r,40))).catch(e=>{$('status').textContent='Send failed: '+e.message});
+}
+function throttled(fn){pending=fn;if(timer)return;timer=setTimeout(()=>{timer=null;const f=pending;pending=null;f&&f()},90)}
+
+if(!navigator.bluetooth){$('nobt').hidden=false}
+
+$('connect').onclick=async()=>{
+  try{
+    $('status').textContent='Choose LEDCAR in the list…';
+    dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'LEDCAR'}],optionalServices:[0xffe0]});
+    const srv=await dev.gatt.connect();
+    const s=await srv.getPrimaryService(0xffe0);
+    ch=await s.getCharacteristic(0xffe1);
+    dev.addEventListener('gattserverdisconnected',()=>{ch=null;$('status').textContent='Disconnected';$('status').className=''});
+    $('status').textContent='Connected: '+dev.name;$('status').className='on';
+  }catch(e){$('status').textContent='Could not connect: '+e.message}
+};
+
+function letGo(){try{if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}ch=null;$('status').textContent='Disconnected';$('status').className=''}
+$('disc').onclick=letGo;
+addEventListener('pagehide',letGo);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')letGo()});
+$('on').onclick=()=>send([0xFF,0x04,0x07,0xFF,0xFF,0xFF,0xFF]);
+$('off').onclick=()=>send([0xFF,0x04,0x06,0xFF,0xFF,0xFF,0xFF]);
+
+function setColor(h){mode=2;const [r,g,b]=rgb(h);send([0x01,0x07,r,g,b,0x00,0xFF]);document.documentElement.style.setProperty('--c1',h);document.documentElement.style.setProperty('--c2',h)}
+$('send').onclick=()=>setColor($('pick').value);
+$('pick').addEventListener('input',e=>throttled(()=>setColor(e.target.value)));
+
+function drawSaved(){
+  const list=store.get('colors',['#ff0000','#00ff00','#0000ff','#ffffff','#ff00ff','#00ffff']);
+  $('saved').innerHTML=list.map((c,i)=>`<button data-i="${i}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+  [...$('saved').children].forEach(b=>{
+    const c=list[+b.dataset.i];let t;
+    b.onclick=()=>{$('pick').value=c;setColor(c)};
+    b.oncontextmenu=e=>{e.preventDefault();del(+b.dataset.i)};
+    b.ontouchstart=()=>{t=setTimeout(()=>del(+b.dataset.i),700)};b.ontouchend=()=>clearTimeout(t);
+  });
+}
+function del(i){const l=store.get('colors',[]);l.splice(i,1);store.set('colors',l);drawSaved()}
+$('save').onclick=()=>{const l=store.get('colors',['#ff0000','#00ff00','#0000ff','#ffffff','#ff00ff','#00ffff']);if(!l.includes($('pick').value))l.push($('pick').value);store.set('colors',l);drawSaved()};
+drawSaved();
+
+$('bri').addEventListener('input',e=>{const p=+e.target.value;$('bv').textContent=p+'%';throttled(()=>send([0xFF,0x01,Math.round(p*32/100),p,mode,0xFF,0xFF]))});
+
+const clampE=n=>Math.min(210,Math.max(1,n|0||1));
+function playE(){mode=0;const n=clampE(+$('eff').value);$('eff').value=n;send([0xFF,0x03,n,0xFF,0xFF,0xFF,0xFF])}
+$('go').onclick=playE;
+$('prev').onclick=()=>{$('eff').value=clampE(+$('eff').value-1);playE()};
+$('next').onclick=()=>{$('eff').value=clampE(+$('eff').value+1);playE()};
+$('spd').addEventListener('input',e=>{$('sv').textContent=e.target.value;throttled(()=>send([0xFF,0x02,+e.target.value,0xFF,0x00,0xFF,0xFF]))});
+function drawFavs(){const f=store.get('favs',[]);$('favs').innerHTML=f.length?f.map(n=>`<button data-n="${n}">#${n}</button>`).join(''):'<span class="muted">None saved yet</span>';[...$('favs').querySelectorAll('button')].forEach(b=>b.onclick=()=>{$('eff').value=b.dataset.n;playE()})}
+$('fav').onclick=()=>{const f=store.get('favs',[]);const n=clampE(+$('eff').value);if(!f.includes(n))f.push(n);store.set('favs',f);drawFavs()};
+drawFavs();
+
+let gcols=['#ff0000','#0000ff'];
+function drawG(){$('gcols').innerHTML=gcols.map((c,i)=>`<input type="color" value="${c}" data-i="${i}" aria-label="Gradient color ${i+1}">`).join('');[...$('gcols').children].forEach(inp=>inp.oninput=()=>{gcols[+inp.dataset.i]=inp.value;showG()});showG()}
+function showG(){document.documentElement.style.setProperty('--c1',gcols[0]);document.documentElement.style.setProperty('--c2',gcols[gcols.length-1])}
+$('gadd').onclick=()=>{if(gcols.length<8){gcols.push('#00ff00');drawG()}};
+$('grem').onclick=()=>{if(gcols.length>2){gcols.pop();drawG()}};
+function playG(cols){mode=0;send([0xFF,0x13,0x00,0xFF,0xFF,0xFF,0xFF]);cols.forEach((c,i)=>{const [r,g,b]=rgb(c);send([i+1,0x0E,0xFD,r,g,b,cols.length])})}
+$('gplay').onclick=()=>playG(gcols);
+function drawGS(){const s=store.get('grads',[]);$('gsaved').innerHTML=s.map((g,i)=>`<button data-i="${i}" style="background:linear-gradient(90deg,${g.join(',')});color:#fff;text-shadow:0 1px 2px #000">Gradient ${i+1}</button>`).join('');[...$('gsaved').children].forEach(b=>b.onclick=()=>{gcols=[...s[+b.dataset.i]];drawG();playG(gcols)})}
+$('gsave').onclick=()=>{const s=store.get('grads',[]);s.push([...gcols]);store.set('grads',s);drawGS()};
+drawG();drawGS();
+}
+</script>
+</body>
+</html>
