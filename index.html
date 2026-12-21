@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon_1.png">
 <link rel="icon" type="image/png" href="apple-touch-icon_1.png">
 <meta name="apple-mobile-web-app-title" content="GR86 Lights">
-<meta name="claude:search" content="A phone remote for a car's Bluetooth ambient lighting controller (LEDCAR-01), styled after the GR86 gauge cluster: dark charcoal, wide bold numerals, segmented bar meters with a red redline. Connect over Web Bluetooth, power and brightness on top, a color wheel with presets and saved colors, 210 moving effects with auto-browse and favorites, custom gradients with presets, and saved scenes.">
+<meta name="claude:search" content="A phone remote for a car's Bluetooth ambient lighting controller (LEDCAR-01), styled after the GR86 gauge cluster: dark charcoal, wide bold numerals, segmented bar meters with a red redline. Connect over Web Bluetooth, power and brightness on top, a color wheel with presets and saved colors, 210 moving effects grouped by type with favorites, custom gradients with presets, and saved scenes.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
@@ -137,9 +137,23 @@ body[data-tab=grad] .cluster[data-type=grad] .readout{margin-bottom:0}
 .group .list{margin-bottom:10px}
 .fx button .n{width:40px;flex:none;font-variant-numeric:tabular-nums}
 .fx button.now{background:var(--panel);box-shadow:inset 4px 0 0 var(--redline)}
-#gpresets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#gpresets button{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;text-align:left;background:var(--panel);min-height:0}
-#gpresets .bar{width:100%;height:18px;border:1px solid #0006}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.card{position:relative;display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.card .main{flex:1;display:flex;align-items:center;padding:8px 0 8px 8px;background:none;border:0;min-height:46px}
+.card .main .bar{width:100%;height:28px;border:1px solid #0006}
+.card .main .t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card .star{flex:none;width:42px;height:46px;min-height:0;padding:0;border:0;background:none;color:var(--mute);font-size:22px;line-height:1}
+.card .star[aria-pressed=true]{color:#ffd23f}
+.card .x{display:none;position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:#e5484d;color:#fff;font-size:14px;font-weight:800;place-items:center;pointer-events:none}
+.editing .card .x{display:grid}
+.gtop{padding:14px 0 2px;display:flex;justify-content:flex-end}
+#gFavBtn{display:flex;align-items:center;gap:8px;min-height:44px}
+#gFavBtn .st{color:#ffd23f;font-size:18px}
+#gFavBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#gFavBtn .c{color:var(--mute);font-weight:500}
+#gFavBtn[aria-pressed=true] .c{color:#555}
+/* gradient bars: start the gradient under the border so its edge doesn't wrap the last color */
+.bar{background-origin:border-box!important;background-repeat:no-repeat!important}
 /* ---- settings ---- */
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--line)}
 .toggle input{width:24px;height:24px;accent-color:var(--red);flex:none}
@@ -207,20 +221,12 @@ body[data-tab=grad] .cluster[data-type=grad] .readout{margin-bottom:0}
     </div>
     <p id="effName"></p>
     <p class="mute" id="effMeta"></p>
-    <button id="play" class="go full">Play effect</button>
+    <div class="row" style="margin-top:10px"><button id="play" class="go" style="flex:2;min-height:52px;font-size:17px">Play effect</button><button id="star" style="flex:1;min-height:52px">Save effect</button></div>
     <div class="meter" style="margin-top:18px">
       <span class="lbl">Speed</span>
       <div class="segs" id="spdSegs"><input type="range" id="spd" min="1" max="100" value="50" aria-label="Effect speed"></div>
       <span class="num wide" id="sv">50</span>
     </div>
-  </section>
-  <section>
-    <h2 class="wide">Browse</h2>
-    <p class="mute" style="margin:0 0 12px">Steps through every effect, one after another, in the direction picked at the top. Tap Save when you see one you like.</p>
-    <div class="seg3" id="secSeg" role="group" aria-label="Time on each effect">
-      <button data-s="2" aria-pressed="false">2 sec</button><button data-s="4" aria-pressed="true">4 sec</button><button data-s="8" aria-pressed="false">8 sec</button>
-    </div>
-    <div class="row" style="margin-top:10px"><button id="browse" class="go" style="flex:1">Start browsing</button><button id="star" style="flex:1">Save effect</button></div>
   </section>
   <section id="favSec">
     <h2 class="wide">Saved effects <span class="sp"></span><button id="editFavs" class="quiet">Edit</button></h2>
@@ -234,7 +240,18 @@ body[data-tab=grad] .cluster[data-type=grad] .readout{margin-bottom:0}
 </div>
 
 <div class="panel" id="p-grad" hidden>
-  <section>
+  <div class="gtop"><button id="gFavBtn" aria-pressed="false"><span class="st" aria-hidden="true">★</span> Favorites <span class="c" id="gFavCount"></span></button></div>
+  <section id="gFavSec" hidden>
+    <h2 class="wide">Favorite gradients</h2>
+    <div class="cards" id="gFavGrid"></div>
+    <p class="mute" id="gFavEmpty" style="margin:0">Tap the ☆ on any preset or saved gradient to add it here.</p>
+  </section>
+  <section id="gsSec">
+    <h2 class="wide">My gradients <span class="sp"></span><button id="editGrads" class="quiet">Edit</button></h2>
+    <div class="cards" id="gsaved"></div>
+    <p class="mute" id="gsEmpty" style="margin:0">Gradients you save show up here.</p>
+  </section>
+  <section id="gBuild">
     <h2 class="wide">Gradient <span class="sp"></span><span class="mute" style="font-variation-settings:'wdth' 100;font-weight:400">2 to 8 colors</span></h2>
     <div class="gcols" id="gcols"></div>
     <p class="mute" style="margin:0 0 10px">Tap a box to change its color. Drag a box to move it.</p>
@@ -243,14 +260,9 @@ body[data-tab=grad] .cluster[data-type=grad] .readout{margin-bottom:0}
     <button id="gsave" class="full">Save gradient</button>
     <p class="mute" style="margin:10px 0 0">Gradients move at the speed set on the Effects tab.</p>
   </section>
-  <section>
+  <section id="gPreSec">
     <h2 class="wide">Presets</h2>
-    <div id="gpresets"></div>
-  </section>
-  <section id="gsSec">
-    <h2 class="wide">My gradients <span class="sp"></span><button id="editGrads" class="quiet">Edit</button></h2>
-    <div class="list" id="gsaved"></div>
-    <p class="mute" id="gsEmpty" style="margin:0">Gradients you save show up here.</p>
+    <div class="cards" id="gpresets"></div>
   </section>
 </div>
 
@@ -303,6 +315,7 @@ const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1600)};
 const hexb=b=>b.map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
 const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const isBlack=x=>Math.max(...rgbOf(x))<16;
 const toHex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -359,7 +372,7 @@ function saveLook(){store.set('look',look)}
 function showPreview(){
   const p=$('preview'),c=$('cluster');let bg,edge;
   if(look.type==='color'){bg=look.value;edge=look.value;$('mode').textContent='Solid color';$('modeSub').textContent=look.value.toUpperCase()}
-  else if(look.type==='grad'){bg=`linear-gradient(90deg,${look.value.join(',')})`;edge=look.value[0];$('mode').textContent='Gradient';$('modeSub').textContent=look.value.length+' colors'}
+  else if(look.type==='grad'){bg=`linear-gradient(90deg,${lookCols(look.value).join(',')})`;edge=look.value[0];$('mode').textContent='Gradient';$('modeSub').textContent=look.value.length+' colors'}
   else{bg='repeating-linear-gradient(90deg,#f2f2ef 0 10px,#3a3f46 10px 20px)';edge='#f4f4f1';$('mode').textContent=look.value+'  '+fxName(look.value);$('modeSub').textContent=''}
   p.style.background=bg;c.style.borderLeftColor=edge;c.dataset.type=look.type;
 }
@@ -450,14 +463,13 @@ function drawFxList(){
   showEff(+$('eff').value)}
 $('dirTop').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.d===fDir)return;fDir=b.dataset.d;store.set('fxDir',fDir);drawFxList();
   const cur=+$('eff').value,en=BYNUM[cur];
-  if(look.type==='effect'&&en&&!en.one&&ch){const was=manual;manual=false;playE(pick(en));manual=was}
-  if(browsing){stopBrowse();startBrowse()}};
+  if(look.type==='effect'&&en&&!en.one&&ch){const was=manual;manual=false;playE(pick(en));manual=was}};
 $('groups').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(needConn())return;playE(+b.dataset.n)};
 
 const clampE=n=>{n=Math.round(n)||1;return n>210?1:n<1?210:n};
 function playE(n){stopBrowseIfManual();mode=0;n=clampE(n);$('eff').value=n;const dd=dirOf(n);if(dd&&dd!==fDir){fDir=dd;store.set('fxDir',fDir);drawFxList()}showEff(n);send([0xFF,0x03,n,0xFF,0xFF,0xFF,0xFF]);look={...look,type:'effect',value:n};showPreview();saveLook()}
-let browsing=null,manual=true;
+const browsing=null;let manual=true;
 function stopBrowseIfManual(){if(manual)stopBrowse()}
 $('play').onclick=()=>{if(needConn())return;playE(+$('eff').value)};
 $('prev').onclick=()=>{if(needConn())return;playE(+$('eff').value-1)};
@@ -466,11 +478,7 @@ $('eff').addEventListener('change',()=>playE(+$('eff').value));
 function sendSpd(v){send([0xFF,0x02,v,0xFF,0x00,0xFF,0xFF])}
 $('spd').addEventListener('input',e=>{const v=+e.target.value;$('sv').textContent=v;drawSegs('spdSegs',v);look.spd=v;saveLook();throttle(()=>sendSpd(v))});
 
-let secs=4;
-document.querySelectorAll('#secSeg button').forEach(b=>b.onclick=()=>{secs=+b.dataset.s;document.querySelectorAll('#secSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(browsing){stopBrowse();startBrowse()}});
-function startBrowse(){if(needConn())return;manual=false;const v=visible();if(v.length&&!v.includes(+$('eff').value))$('eff').value=v[0];playE(+$('eff').value);manual=true;browsing=setInterval(()=>{manual=false;const v=visible(),cur=+$('eff').value;let i=v.indexOf(cur);const nx=v.length?v[(i+1)%v.length]:cur+1;playE(nx);manual=true},secs*1000);$('browse').textContent='Stop browsing';$('browse').classList.remove('go');wake()}
-function stopBrowse(){if(!browsing){return}clearInterval(browsing);browsing=null;$('browse').textContent='Start browsing';$('browse').classList.add('go')}
-$('browse').onclick=()=>browsing?stopBrowse():startBrowse();
+function stopBrowse(){}
 
 function drawFavs(){
   const f=store.get('favs2',null)??store.get('favs',[]).map(n=>({n,name:''}));
@@ -530,19 +538,66 @@ function playG(cols){stopBrowse();mode=0;send([0xFF,0x13,0x00,0xFF,0xFF,0xFF,0xF
 $('gplay').onclick=()=>{if(needConn())return;playG(gcols)};
 
 const GPRE=[
-['Sunset',['#ff2a00','#ff8a00','#ff0080']],['Ocean',['#0040ff','#00c8ff','#00ffc8']],['Aurora',['#00ff60','#00c8ff','#7a00ff']],['Synthwave',['#ff00aa','#7a00ff','#00c8ff']],
-['Fire',['#ff0000','#ff5a00','#ffaa00']],['Ice',['#ffffff','#00c8ff','#0040ff']],['Toxic',['#7dff00','#00ff40','#00ffc8']],['Royal',['#0000ff','#7a00ff','#c800ff']],
-['Rainbow',['#ff0000','#ff8a00','#ffe600','#00ff40','#00c8ff','#0040ff','#7a00ff']],['Miami',['#ff00aa','#00ff5a']],['Cotton candy',['#ff4fd8','#ffffff','#4fc3ff']],['Tropical',['#ffaa00','#00ffc8','#ff0060']],
-['Lava',['#ff0000','#ff2a00','#ff5a00','#ff0000']],['Deep sea',['#000a40','#0040ff','#00ffc8']],['Forest',['#00ff40','#7dff00','#00a020']],['Galaxy',['#3a00ff','#c800ff','#ff00aa','#0040ff']],
-['Candy cane',['#ff0000','#ffffff']],['Mint',['#00ff5a','#ffffff']],['Peach',['#ff5a00','#ff9aa0','#ffd0a0']],['Lemon lime',['#ffe600','#7dff00']],
-['Blue flame',['#ffffff','#00c8ff','#0000ff']],['Grape',['#7a00ff','#ff00aa']],['Cyber',['#00ffc8','#0040ff','#ff00aa']],['Night drive',['#ff0000','#7a00ff','#0000ff']],
-['Golden hour',['#ff5a00','#ffaa00','#ffe600']],['Northern lights',['#00ff60','#00ffc8','#0040ff','#c800ff']],['Neon',['#ff0060','#ffe600','#00ff40','#00c8ff']],['Ember',['#ff2a00','#ff0060','#7a00ff']]];
-const bar=c=>`<span class="bar" style="background:linear-gradient(90deg,${c.join(',')})"></span>`;
-$('gpresets').innerHTML=GPRE.map(([n,c],i)=>`<button data-i="${i}">${bar(c)}<span class="t">${n}</span></button>`).join('');
-$('gpresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;gcols=[...GPRE[+b.dataset.i][1]];drawG();if(ch)playG(gcols)};
+/* bright */
+['Sunset',['#ff2a00','#ff8a00','#ff0080']],['Fire',['#ff0000','#ff5a00','#ffaa00']],['Ruby and gold',['#d0002a','#ffc400','#d0002a']],['Candy cane',['#ff0000','#ffffff','#ff0000','#ffffff']],
+['Peach',['#ff5a00','#ff9aa0','#ffd0a0']],['Golden hour',['#ff5a00','#ffaa00','#ffe600']],['Lemon lime',['#ffe600','#7dff00']],['Toxic',['#7dff00','#00ff40','#00ffc8']],['Mint',['#00ff5a','#ffffff']],['Beach',['#ffb060','#ffe2b0','#00e5ff','#0060ff']],['Deep sea',['#000a40','#0040ff','#00ffc8']],
+['Ice',['#ffffff','#00c8ff','#0040ff']],['Firefly',['#c8ff00','#000000','#000000','#ffe600','#000000','#000000']],['Electric',['#0070ff','#00c8ff','#fff200']],['Royal',['#0000ff','#7a00ff','#c800ff']],
+['Grape',['#7a00ff','#ff00aa']],['Cotton candy',['#ff4fd8','#ffffff','#4fc3ff']],['Miami',['#ff00aa','#00ff5a']],['Synthwave',['#ff00aa','#7a00ff','#00c8ff']],
+['Tropical',['#ffaa00','#00ffc8','#ff0060']],['Night drive',['#ff0000','#7a00ff','#0000ff']],['Neon',['#ff0060','#ffe600','#00ff40','#00c8ff']],
+['Ember',['#ff2a00','#ff0060','#7a00ff']],['Aurora',['#00ff60','#00c8ff','#7a00ff']],
+['Sorbet',['#ff7a4d','#ff9ec4','#ffe680']],['Lagoon',['#00e5ff','#ffffff','#00ff9c']],['Emerald',['#00a050','#80ffc0','#00a050']],['Watermelon',['#ff2a55','#ff9eb0','#30ff60']],
+['Christmas',['#ff0000','#fff2c0','#00ff40','#fff2c0']],['Coral reef',['#ff6a4d','#ffb3a0','#00d9c8']],['Strawberry milk',['#ff6fa0','#ffffff']],['Plasma',['#ff00ff','#00ffff']],
+['Palm Springs',['#ff9ec4','#00d9c8','#ffe2b0']],['Key lime',['#b6ff3a','#ffffff','#ffe680']],
+['Sapphire',['#0020ff','#ffffff','#0020ff']],['Passionfruit',['#ffb800','#ff6a4d','#9b30ff']],['Fire and ice',['#ff2000','#ff2000','#ffd000','#0080ff','#0080ff','#ffd000']],['USA',['#ff0000','#ffffff','#0030ff','#ffffff']],
+['Matcha',['#5a9e00','#e6f2c0']],['Island sunset',['#ff6a4d','#ff9ec4','#7ab8ff']],['Berry smoothie',['#c040ff','#ff8ad0','#ff4f6a']],
+['Fruit punch',['#ff2a55','#ff8a3d','#ff4fd8']],['Mermaid',['#00e5c8','#ff9ec4','#b388ff']],
+['Teal sunset',['#00d9c8','#ffb000','#ff4f6a']],['Kiwi berry',['#9cff3a','#ffb3d9','#c040ff']],['Sherbet sky',['#ff9ec4','#ffe680','#7ab8ff']],
+['Northern lights',['#6fd8ff','#000000','#000000','#00ff60','#000000','#000000']],
+/* darker */
+['Blood moon',['#300000','#ff0000','#300000']],['Red and black',['#ff0000','#000000','#000000']],['Wine',['#4d0026','#99004d']],
+['Embers',['#ff3300','#000000','#000000','#ff8800','#000000','#000000']],['Smoldering',['#260000','#802000','#ffaa00']],
+['Toxic night',['#88ff00','#000000','#000000']],['Dark forest',['#001a00','#00aa33','#001a00']],['Dark teal',['#003333','#00cccc']],
+['Halloween',['#ff5a00','#000000','#000000','#7a00ff','#000000','#000000']],['Midnight',['#0010ff','#000000','#000000']],['Cold steel',['#1a2633','#6688aa']],
+['Deep purple',['#2a0066','#8000ff']],['Bruise',['#5a0050','#001a66']],['Dark synth',['#ff00aa','#000000','#000000','#0030ff','#000000','#000000']]];
+/* previews: two blacks in a row look like one on the real strip, so show them as one */
+const lookCols=c=>c.filter((x,i)=>!(i>0&&isBlack(x)&&isBlack(c[i-1])));
+const bar=c=>`<span class="bar" style="background:linear-gradient(90deg,${lookCols(c).join(',')})"></span>`;
+/* sort gradients by color: red, yellow, green, blue, purple, then 3+ distinct colors last */
+function hueInfo(hex){const o=toHsv(hex);return o.s<0.25||o.v<0.06?null:o.h}
+function family(h){if(h>=325||h<30)return 0;if(h<75)return 1;if(h<165)return 2;if(h<255)return 3;return 4}
+function colorKey(cols){const hs=cols.map(hueInfo).filter(x=>x!==null);
+  if(!hs.length)return 8000;
+  const multi=()=>{const f=family(hs[0]);const x=f===0&&hs[0]>=325?hs[0]-360:hs[0];return 9000+f*400+x+100};
+  const fams=new Set(hs.map(family));if(fams.size>=3)return multi();
+  /* also count as multicolor when 3+ finer shades span a wide arc of the color wheel */
+  const fine=h=>h>=345||h<15?0:h<45?1:h<75?2:h<165?3:h<255?5:h<300?6:7;
+  const srt=[...new Set(hs.map(x=>Math.round(x)))].sort((a,b)=>a-b);let gap=0;srt.forEach((x,i)=>{const nx=i+1<srt.length?srt[i+1]:srt[0]+360;gap=Math.max(gap,nx-x)});
+  if(new Set(hs.map(fine)).size>=3&&360-gap>=90)return multi();
+  const F=family(hs[0]);const mine=hs.filter(x=>family(x)===F).map(x=>F===0&&x>=325?x-360:x);
+  return F*1000+mine.reduce((a,b)=>a+b,0)/mine.length+100}
+function sortGrads(list){return list.map((x,i)=>[x,i]).sort((a,b)=>colorKey(a[0][1])-colorKey(b[0][1])||a[1]-b[1]).map(x=>x[0])}
+GPRE.splice(0,GPRE.length,...sortGrads(GPRE));
+/* favorites (stars) are stored by color list, so they survive reordering */
+const gkey=c=>c.join(',').toLowerCase();
+const favs=()=>new Set(store.get('gfav',[]));
+function toggleFav(k){const f=favs();if(f.has(k))f.delete(k);else f.add(k);store.set('gfav',[...f]);drawAllCards()}
+function card(cols,name,attr){const k=gkey(cols),on=favs().has(k);
+  return `<div class="card"><button class="main" ${attr} aria-label="${esc(name)}">${bar(cols)}<span class="t">${esc(name)}</span></button><button class="star" data-k="${k}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${esc(name)} ${on?'from':'to'} favorites">${on?'★':'☆'}</button><span class="x">✕</span></div>`}
+function drawPresets(){$('gpresets').innerHTML=GPRE.map(([n,c],i)=>card(c,n,`data-i="${i}"`)).join('')}
+function drawFavGrid(){const f=favs(),items=[];
+  GPRE.forEach(([n,c])=>{if(f.has(gkey(c)))items.push([n,c])});
+  store.get('grads',[]).forEach((c,i)=>{if(f.has(gkey(c))&&!items.some(x=>gkey(x[1])===gkey(c)))items.push(['My gradient '+(i+1),c])});
+  $('gFavGrid').innerHTML=items.map(([n,c],i)=>card(c,n,`data-f="${i}"`)).join('');$('gFavGrid').__items=items;
+  $('gFavEmpty').hidden=items.length>0;$('gFavCount').textContent=items.length||''}
+function drawAllCards(){drawPresets();drawGS();drawFavGrid()}
+function onStar(e){const s=e.target.closest('.star');if(!s)return false;toggleFav(s.dataset.k);return true}
+$('gpresets').onclick=e=>{if(onStar(e))return;const b=e.target.closest('.main');if(!b)return;gcols=[...GPRE[+b.dataset.i][1]];drawG();if(ch)playG(gcols)};
+$('gFavGrid').onclick=e=>{if(onStar(e))return;const b=e.target.closest('.main');if(!b)return;gcols=[...$('gFavGrid').__items[+b.dataset.f][1]];drawG();if(ch)playG(gcols);else toast('Tap Connect first')};
+$('gFavBtn').onclick=()=>{const on=$('gFavBtn').getAttribute('aria-pressed')!=='true';$('gFavBtn').setAttribute('aria-pressed',on);
+  $('gFavSec').hidden=!on;['gsSec','gBuild','gPreSec'].forEach(id=>$(id).hidden=on);drawFavGrid();scrollTo(0,0)};
 
-function drawGS(){const s=store.get('grads',[]);$('gsaved').innerHTML=s.map((g,i)=>`<button data-i="${i}">${bar(g)}<span class="t">Gradient ${i+1}</span><span class="x">Delete</span></button>`).join('');$('gsEmpty').hidden=s.length>0}
-$('gsaved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=store.get('grads',[]),i=+b.dataset.i;
+function drawGS(){const s=store.get('grads',[]);$('gsaved').innerHTML=s.map((g,i)=>card(g,'Gradient '+(i+1),`data-i="${i}"`)).join('');$('gsEmpty').hidden=s.length>0;if($('gFavCount'))drawFavGrid()}
+$('gsaved').onclick=e=>{if(!editing('gsSec')&&onStar(e))return;const b=e.target.closest('.card')?.querySelector('.main');if(!b)return;const s=store.get('grads',[]),i=+b.dataset.i;
   if(editing('gsSec')){s.splice(i,1);store.set('grads',s);drawGS()}else{gcols=[...s[i]];drawG();if(ch)playG(gcols)}};
 $('gsave').onclick=()=>{const s=store.get('grads',[]);s.push([...gcols]);store.set('grads',s);drawGS();toast('Gradient saved')};
 editable('editGrads','gsSec',drawGS);
@@ -573,7 +628,7 @@ async function wake(){if(!$('awake').checked&&!browsing)return;try{if(navigator.
 $('awake').onchange=e=>{store.set('awake',e.target.checked);if(e.target.checked)wake();else if(lock){lock.release();lock=null}};
 
 /* ---------- backup ---------- */
-const KEYS=['colors','favs2','grads','scenes','look','restore','awake'];
+const KEYS=['colors','favs2','grads','gfav','scenes','look','restore','awake'];
 function counts(){return `${store.get('colors',[]).length} colors, ${store.get('favs2',[]).length} effects, ${store.get('grads',[]).length} gradients, ${store.get('scenes',[]).length} scenes saved`}
 function showBk(){$('bkInfo').textContent=counts()+'. Last backup: '+(store.get('lastBackup',null)?new Date(store.get('lastBackup')).toLocaleDateString():'never')+'.'}
 $('bkSave').onclick=async()=>{
@@ -611,7 +666,7 @@ makeSegs('briSegs');makeSegs('spdSegs');drawSegs('briSegs',look.bri||100);drawSe
 if(look.type==='effect')$('eff').value=look.value;
 if(look.type==='grad')gcols=[...look.value];
 syncWheel(look.type==='color'?look.value:'#ff0000');
-showBk();drawFxList();drawSaved();drawFavs();drawG();drawGS();drawScenes();showPreview();
+showBk();drawFxList();drawSaved();drawFavs();drawG();drawPresets();drawGS();drawScenes();showPreview();
 showTab(store.get('tab','color'));
 if($('awake').checked)wake();
 }
