@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15171a">
 <title>GR86 lights</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="GR86 Lights">
 <meta name="claude:search" content="A phone remote for a car's Bluetooth ambient lighting controller (LEDCAR-01), styled after the GR86 gauge cluster: dark charcoal, wide bold numerals, segmented bar meters with a red redline. Connect over Web Bluetooth, power and brightness on top, a color wheel with presets and saved colors, 210 moving effects with auto-browse and favorites, custom gradients with presets, and saved scenes.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -101,7 +104,8 @@ nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--redline);
 /* ---- gradient ---- */
 .gcols{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px;padding-top:8px}
 .gbox{position:relative;width:64px;height:64px;border-radius:3px;border:1px solid #0006;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.gbox input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.gbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.gbox .rm{z-index:2}
 .gbox .rm{position:absolute;top:-9px;right:-9px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:var(--raised);border:1px solid var(--line);color:var(--ink);font-size:15px;line-height:1;display:grid;place-items:center}
 .gbox .rm::before{content:"";position:absolute;inset:-9px}
 .gbox.lift{z-index:3;box-shadow:0 8px 20px #000a;cursor:grabbing;transition:none}
@@ -482,13 +486,12 @@ editable('editFavs','favSec',drawFavs);
 let gcols=['#ff0000','#0000ff'];
 function drawG(){
   const g=$('gcols');
-  g.innerHTML=gcols.map((c,i)=>`<div class="gbox" data-i="${i}" style="background:${c}" role="button" tabindex="0" aria-label="Color ${i+1}, ${c}. Tap to change, drag to move."><input type="color" value="${c}" tabindex="-1" aria-hidden="true"><button class="rm" aria-label="Remove color ${i+1}">✕</button></div>`).join('')
+  g.innerHTML=gcols.map((c,i)=>`<div class="gbox" data-i="${i}" style="background:${c}"><input type="color" value="${c}" aria-label="Change color ${i+1}"><button class="rm" aria-label="Remove color ${i+1}">✕</button></div>`).join('')
     +(gcols.length<8?'<button class="gadd" id="gadd" aria-label="Add a color">+</button>':'');
 }
 function openPick(box){const inp=box.querySelector('input');try{inp.showPicker()}catch(e){inp.click()}}
 $('gcols').addEventListener('input',e=>{const box=e.target.closest('.gbox');if(!box)return;const i=+box.dataset.i;gcols[i]=e.target.value;box.style.background=e.target.value});
 $('gcols').addEventListener('change',e=>{if(e.target.closest('.gbox')&&ch)playG(gcols)});
-$('gcols').addEventListener('keydown',e=>{const box=e.target.closest('.gbox');if(box&&e.target===box&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPick(box)}});
 $('gcols').addEventListener('click',e=>{
   if(e.target.id==='gadd'){if(gcols.length>=8)return;gcols.push('#ffffff');drawG();const bx=$('gcols').querySelectorAll('.gbox');openPick(bx[bx.length-1]);return}
   const rm=e.target.closest('.rm');
@@ -499,13 +502,12 @@ let dr=null;
 $('gcols').addEventListener('pointerdown',e=>{
   const box=e.target.closest('.gbox');if(!box||e.target.closest('.rm'))return;
   dr={box,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,from:+box.dataset.i,to:+box.dataset.i,rects:[...$('gcols').querySelectorAll('.gbox')].map(b=>b.getBoundingClientRect())};
-  box.setPointerCapture(e.pointerId);
 });
 $('gcols').addEventListener('pointermove',e=>{
   if(!dr||e.pointerId!==dr.id)return;
   const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
   if(!dr.moved&&Math.hypot(dx,dy)<8)return;
-  if(!dr.moved){dr.moved=true;dr.box.classList.add('lift');[...$('gcols').querySelectorAll('.gbox')].forEach(b=>{if(b!==dr.box)b.classList.add('shift')})}
+  if(!dr.moved){dr.moved=true;try{dr.box.setPointerCapture(dr.id)}catch(err){}dr.box.querySelector('input').style.pointerEvents='none';dr.box.classList.add('lift');[...$('gcols').querySelectorAll('.gbox')].forEach(b=>{if(b!==dr.box)b.classList.add('shift')})}
   dr.box.style.transform=`translate(${dx}px,${dy}px)`;
   let best=dr.from,bd=1e9;dr.rects.forEach((r,i)=>{const d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=i}});
   dr.to=best;
@@ -516,7 +518,7 @@ $('gcols').addEventListener('pointermove',e=>{
 });
 function endDrag(e){
   if(!dr||e.pointerId!==dr.id)return;const d=dr;dr=null;
-  if(!d.moved){openPick(d.box);return}
+  if(!d.moved)return;
   const c=gcols.splice(d.from,1)[0];gcols.splice(d.to,0,c);drawG();if(ch&&d.from!==d.to)playG(gcols);
 }
 $('gcols').addEventListener('pointerup',endDrag);
