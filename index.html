@@ -2,179 +2,504 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GR86 ambient lights</title>
-<meta name="claude:search" content="A phone remote for a car's Bluetooth ambient lighting controller (LEDCAR). Connect over Web Bluetooth, then turn the lights on or off, pick and save solid colors, set brightness, choose one of 210 moving effects, change speed, and build custom color gradients. Dark, night-themed control panel like a car's own lighting menu.">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171a">
+<title>GR86 lights</title>
+<meta name="claude:search" content="A phone remote for a car's Bluetooth ambient lighting controller (LEDCAR-01), styled after the GR86 gauge cluster: dark charcoal, wide bold numerals, segmented bar meters with a red redline. Connect over Web Bluetooth, power and brightness on top, a color wheel with presets and saved colors, 210 moving effects with auto-browse and favorites, custom gradients with presets, and saved scenes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0c0e11;--card:#161a1f;--line:#262c33;--ink:#eef2f5;--mute:#93a0ab;--acc:#19d3c5;--warn:#ff8a3d}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
-main{max-width:640px;margin:0 auto;padding:16px 16px 60px}
-h1{font-size:32px;line-height:1.05;margin:8px 0 4px;font-weight:800}
-h2{font-size:19px;margin:0 0 12px;font-weight:800}
-section{background:var(--card);border-radius:16px;padding:16px;margin-top:14px}
-button{font:inherit;font-weight:700;color:var(--ink);background:#222830;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
-button.pri{background:var(--acc);color:#04201d;border-color:var(--acc)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.4}
-input[type=range]{width:100%;accent-color:var(--acc);height:32px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.muted{color:var(--mute);font-size:14px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{color-scheme:dark;--bg:#15171a;--panel:#1f2226;--raised:#2a2e33;--line:#363b42;--ink:#f2f2ef;--mute:#a9b1ba;--red:#d0241b;--redline:#ff5a4e;--cur:#d0241b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 100;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.wide{font-stretch:125%;font-variation-settings:"wdth" 125;font-weight:750;letter-spacing:-.01em}
+button{font-weight:600;background:var(--raised);border:1px solid var(--line);border-radius:4px;min-height:46px;padding:0 14px;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.quiet{background:none;border-color:transparent;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding:0 6px}
+button:active{filter:brightness(1.12)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mute{color:var(--mute);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- top: title row + cluster ---- */
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 16px 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:22px;flex:1}
+#status{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;margin:2px 0 8px}
+#status::before{content:"";width:8px;height:8px;border-radius:50%;background:#5c636c}
+#status.on::before{background:#5ee08a}
+#power{width:50px;height:46px;padding:0;display:grid;place-items:center}
+#power.on{background:var(--red);border-color:var(--red);color:#fff}
+#power svg{width:22px;height:22px}
+
+.cluster{background:var(--panel);padding:12px 14px 12px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);border-left:4px solid var(--cur)}
+.readout{display:flex;align-items:baseline;gap:10px}
+#mode{font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip{height:8px;margin:8px 0 10px;background:var(--cur)}
+.meter{position:relative;display:flex;align-items:center;gap:12px}
+.meter .lbl{font-size:13px;color:var(--mute);width:62px}
+.segs{flex:1;position:relative;height:30px;display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end}
+.segs i{display:block;background:#3a3f46;height:40%}
+.segs i:nth-child(n+7){height:55%}.segs i:nth-child(n+13){height:70%}.segs i:nth-child(n+19){height:85%}.segs i:nth-child(n+22){height:100%}
+.segs i.lit{background:var(--ink)}
+.segs i.lit:nth-child(n+22){background:var(--redline)}
+.segs input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;margin:0;cursor:pointer;touch-action:none}
+.segs:has(input:focus-visible){outline:3px solid #fff;outline-offset:4px}
+.num{font-size:26px;width:64px;text-align:right;font-variant-numeric:tabular-nums;line-height:1}
+.num small{font-size:13px;font-weight:600;color:var(--mute)}
+#nobt{color:#ffb39f;margin:8px 0 0}
+
+main{max-width:640px;margin:0 auto;padding:0 16px calc(90px + env(safe-area-inset-bottom))}
+section{padding:18px 0;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 .sp{flex:1}
+.panel[hidden]{display:none}
+
+/* ---- tabs ---- */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:0 0 env(safe-area-inset-bottom)}
+nav button{background:none;border:0;border-radius:0;min-height:58px;font-size:15px;font-weight:600;color:var(--mute);border-top:4px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--redline);font-weight:750}
+
+/* ---- color ---- */
+.wheelwrap{position:relative;width:min(290px,100%);aspect-ratio:1;margin:0 auto;touch-action:none}
+#wheel{width:100%;height:100%;border-radius:50%;display:block}
+#knob{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0008;pointer-events:none}
+.field{display:flex;align-items:center;gap:12px;margin-top:14px}
+.field label{font-size:14px;color:var(--mute);width:62px}
+.field input[type=range]{flex:1;accent-color:var(--ink);height:34px;margin:0}
+.hexrow{display:flex;gap:8px;margin-top:12px}
+#hex{flex:1;max-width:140px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 12px;min-height:46px;font-variant-numeric:tabular-nums;text-transform:uppercase;font-weight:600}
+.nativepick{position:relative;overflow:hidden;display:inline-flex}
+.nativepick input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.sw button{padding:0;min-height:0;aspect-ratio:1;border-radius:3px;border:1px solid #0005;position:relative}
+.sw button.pick{outline:3px solid #fff;outline-offset:2px}
+#saved{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.list{display:flex;flex-direction:column}
+.list button{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;display:flex;align-items:center;gap:12px;text-align:left;padding:0 2px;min-height:52px}
+.list button:last-child{border-bottom:0}
+.list .bar{width:44px;height:14px;flex:none;border:1px solid #0005}
+.list .t{flex:1}
+.list .x{display:none;color:#ffb39f;font-weight:700}
+.editing .list .x{display:block}
+.editing #saved button::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:#000a;color:#fff;font-size:22px;font-weight:800}
+
+/* ---- effects ---- */
+.stepper{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:stretch}
+.stepper button{font-size:28px;min-height:64px;padding:0}
+#eff{background:var(--panel);border:1px solid var(--line);border-radius:4px;text-align:center;font-size:40px;padding:0;min-height:64px;font-variant-numeric:tabular-nums}
+.full{width:100%;margin-top:10px;min-height:52px;font-size:17px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg3 button{border:0;border-radius:0;background:none;color:var(--mute)}
+.seg3 button+button{border-left:1px solid var(--line)}
+.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:750}
+
+/* ---- gradient ---- */
+.gcols{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.gcols label{position:relative;width:64px;height:64px;border-radius:3px;border:1px solid #0005;overflow:hidden}
+.gcols input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0}
+
+/* ---- effect list ---- */
+#effName{margin:10px 0 0;font-size:17px;font-weight:650;min-height:25px}
+#effMeta{margin:2px 0 0}
+.dirbtn{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:12px}
+.dirbtn .v{font-weight:750}
+.group{border-bottom:1px solid var(--line)}
+.group:last-child{border-bottom:0}
+.group summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;font-size:17px;font-weight:700}
+.group summary::-webkit-details-marker{display:none}
+.group summary .c{color:var(--mute);font-weight:500;font-size:15px}
+.group summary .sp{flex:1}
+.group summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px 0}
+.group[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.group .gb{margin:0 0 8px}
+.group .list{margin-bottom:10px}
+.fx button .n{width:40px;flex:none;font-variant-numeric:tabular-nums}
+.fx button.now{background:var(--panel);box-shadow:inset 4px 0 0 var(--redline)}
+/* ---- settings ---- */
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--line)}
+.toggle input{width:24px;height:24px;accent-color:var(--red);flex:none}
+details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;align-items:center}
+#log{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:0}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:4px;font-size:15px;font-weight:650;opacity:0;transition:opacity .15s;pointer-events:none;z-index:9;max-width:608px;margin:0 auto}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
+
+<header>
+  <div class="top">
+    <h1 class="wide">GR86 lights</h1>
+    <button id="connect" class="go">Connect</button>
+    <button id="power" aria-label="Lights on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+  </div>
+  <p id="status" role="status">Not connected</p>
+  <div class="cluster" id="cluster">
+    <div class="readout"><span id="mode" class="wide">Solid color</span><span class="mute" id="modeSub"></span></div>
+    <div class="strip" id="preview" aria-hidden="true"></div>
+    <div class="meter">
+      <span class="lbl">Brightness</span>
+      <div class="segs" id="briSegs"><input type="range" id="bri" min="1" max="100" value="100" aria-label="Brightness"></div>
+      <span class="num wide" id="bv">100</span>
+    </div>
+  </div>
+  <p class="mute" id="nobt" hidden>This browser can't use Bluetooth. Open this page in Safari with beacio allowed, or in the Bluefy app.</p>
+</header>
+
 <main>
 
-<style>
-.hero{border-radius:18px;padding:20px;background:linear-gradient(90deg,var(--c1,#ff0000),var(--c2,#0000ff));transition:background .3s}
-.hero .in{background:rgba(12,14,17,.82);border-radius:12px;padding:14px}
-#status{font-weight:700}
-#status.on{color:var(--acc)}
-</style>
-<div class="hero" id="hero"><div class="in">
-<h1>GR86 ambient lights</h1>
-<p class="muted" style="margin:0 0 12px">For the LEDCAR-01 controller. Open this page in Safari with WebBLE turned on, or in Bluefy.</p>
-<div class="row"><button class="pri" id="connect">Connect to lights</button><button id="disc">Disconnect</button><span id="status">Not connected</span></div>
-<p class="muted" id="nobt" hidden style="color:var(--warn)">This browser can't use Bluetooth. Open this page in Safari with the WebBLE extension allowed, or in the Bluefy browser.</p>
-</div></div>
+<div class="panel" id="p-color">
+  <section>
+    <div class="wheelwrap" id="wheelwrap"><canvas id="wheel" width="600" height="600" aria-label="Color wheel. Drag to pick a color."></canvas><div id="knob"></div></div>
+    <div class="field"><label for="sat">Strength</label><input type="range" id="sat" min="0" max="100" value="100"></div>
+    <div class="hexrow">
+      <label for="hex" class="sr">Color code</label>
+      <input id="hex" value="#FF0000" maxlength="7" autocomplete="off" spellcheck="false">
+      <span class="nativepick"><button tabindex="-1">iPhone picker</button><input type="color" id="native" aria-label="Open the iPhone color picker" value="#ff0000"></span>
+    </div>
+  </section>
+  <section>
+    <h2 class="wide">Quick colors</h2>
+    <div class="sw" id="presets"></div>
+  </section>
+  <section id="savedSec">
+    <h2 class="wide">My colors <span class="sp"></span><button id="editColors" class="quiet">Edit</button><button id="saveColor">Save this color</button></h2>
+    <div class="sw" id="saved"></div>
+    <p class="mute" id="savedEmpty" style="margin:0">Colors you save show up here.</p>
+  </section>
+</div>
 
-<section>
-<h2>Power</h2>
-<div class="row"><button id="on" class="pri">On</button><button id="off">Off</button></div>
-</section>
+<div class="panel" id="p-fx" hidden>
+  <section>
+    <h2 class="wide">Effect <span class="sp"></span><span class="mute" style="font-variation-settings:'wdth' 100;font-weight:400">1 to 210</span></h2>
+    <div class="stepper">
+      <button id="prev" aria-label="Previous effect">−</button>
+      <input id="eff" class="wide" type="number" min="1" max="210" value="1" inputmode="numeric" aria-label="Effect number">
+      <button id="next" aria-label="Next effect">+</button>
+    </div>
+    <p id="effName"></p>
+    <p class="mute" id="effMeta"></p>
+    <button id="play" class="go full">Play effect</button>
+    <div class="meter" style="margin-top:18px">
+      <span class="lbl">Speed</span>
+      <div class="segs" id="spdSegs"><input type="range" id="spd" min="1" max="100" value="50" aria-label="Effect speed"></div>
+      <span class="num wide" id="sv">50</span>
+    </div>
+  </section>
+  <section>
+    <h2 class="wide">Browse</h2>
+    <p class="mute" style="margin:0 0 12px">Steps through every effect, one after another, using the direction set below. To browse one kind only, open its group and tap Browse this group. Tap Save when you see one you like.</p>
+    <div class="seg3" role="group" aria-label="Time on each effect">
+      <button data-s="2" aria-pressed="false">2 sec</button><button data-s="4" aria-pressed="true">4 sec</button><button data-s="8" aria-pressed="false">8 sec</button>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="browse" class="go" style="flex:1">Start browsing</button><button id="star" style="flex:1">Save effect</button></div>
+  </section>
+  <section id="favSec">
+    <h2 class="wide">Saved effects <span class="sp"></span><button id="editFavs" class="quiet">Edit</button></h2>
+    <div class="list" id="favs"></div>
+    <p class="mute" id="favsEmpty" style="margin:0">None yet. Play an effect and tap Save effect.</p>
+  </section>
+  <section>
+    <h2 class="wide">All effects</h2>
+    <button class="dirbtn" id="dirBtn"><span>Direction</span><span class="v" id="dirVal">Both</span></button>
+    <div id="groups"></div>
+  </section>
+</div>
 
-<style>
-.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:12px}
-.sw button{padding:0;height:44px;border-radius:10px;border:2px solid var(--line)}
-#pick{width:64px;height:48px;border:0;background:none;padding:0}
-</style>
-<section>
-<h2>Solid color</h2>
-<div class="row"><input type="color" id="pick" value="#ff0000" aria-label="Pick a color"><button id="send">Set color</button><button id="save">Save color</button></div>
-<p class="muted" style="margin:10px 0 0">Saved colors (tap to use, long-press to delete)</p>
-<div class="sw" id="saved"></div>
-</section>
+<div class="panel" id="p-grad" hidden>
+  <section>
+    <h2 class="wide">Gradient <span class="sp"></span><span class="mute" style="font-variation-settings:'wdth' 100;font-weight:400">2 to 8 colors</span></h2>
+    <div class="gcols" id="gcols"></div>
+    <div class="row"><button id="gadd">Add color</button><button id="grem">Remove color</button><button id="gflip">Reverse</button></div>
+    <button id="gplay" class="go full">Play gradient</button>
+    <button id="gsave" class="full">Save gradient</button>
+    <p class="mute" style="margin:10px 0 0">Gradients move at the speed set on the Effects tab.</p>
+  </section>
+  <section>
+    <h2 class="wide">Ideas</h2>
+    <div class="list" id="gpresets"></div>
+  </section>
+  <section id="gsSec">
+    <h2 class="wide">My gradients <span class="sp"></span><button id="editGrads" class="quiet">Edit</button></h2>
+    <div class="list" id="gsaved"></div>
+    <p class="mute" id="gsEmpty" style="margin:0">Gradients you save show up here.</p>
+  </section>
+</div>
 
-<section>
-<h2>Brightness <span class="muted" id="bv">100%</span></h2>
-<input type="range" id="bri" min="0" max="100" value="100" aria-label="Brightness">
-</section>
-
-<style>
-#eff{width:90px;font:inherit;font-size:18px;font-weight:800;background:#0f1215;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
-</style>
-<section>
-<h2>Moving effects (DMX)</h2>
-<div class="row"><button id="prev" aria-label="Previous effect">−</button><input id="eff" type="number" min="1" max="210" value="1" inputmode="numeric" aria-label="Effect number"><button id="next" aria-label="Next effect">+</button><button id="go" class="pri">Play</button></div>
-<p class="muted" style="margin:10px 0 4px">Effects 1–210. Speed: <span id="sv">50</span></p>
-<input type="range" id="spd" min="1" max="100" value="50" aria-label="Speed">
-<p class="muted" style="margin:10px 0 4px">Favorites</p>
-<div class="row" id="favs"></div>
-<div class="row" style="margin-top:8px"><button id="fav">Save this effect</button></div>
-</section>
-
-<style>
-.grad{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.grad input{width:52px;height:44px;border:0;padding:0;background:none}
-</style>
-<section>
-<h2>Custom gradient <span class="muted">(beta)</span></h2>
-<p class="muted" style="margin:0">Pick 2 or more colors, then Play. Based on the one gradient we recorded, so some combinations may behave differently.</p>
-<div class="grad" id="gcols"></div>
-<div class="row"><button id="gadd">+ Color</button><button id="grem">− Color</button><button id="gplay" class="pri">Play gradient</button><button id="gsave">Save gradient</button></div>
-<div class="row" id="gsaved" style="margin-top:10px"></div>
-</section>
-
-<section>
-<h2>Last command sent</h2>
-<p class="muted" id="log" style="font-family:ui-monospace,monospace;margin:0;overflow-wrap:anywhere">none yet</p>
-</section>
+<div class="panel" id="p-scenes" hidden>
+  <section>
+    <h2 class="wide">Scenes</h2>
+    <p class="mute" style="margin:0 0 4px">Save what's showing now (color, effect or gradient, with brightness and speed) and bring it back with one tap.</p>
+    <button id="sceneSave" class="go full">Save as scene</button>
+  </section>
+  <section id="scSec">
+    <h2 class="wide">My scenes <span class="sp"></span><button id="editScenes" class="quiet">Edit</button></h2>
+    <div class="list" id="scenes"></div>
+    <p class="mute" id="scEmpty" style="margin:0">No scenes yet.</p>
+  </section>
+  <section>
+    <h2 class="wide">Settings</h2>
+    <label class="toggle"><span>Turn on and bring back my last look when I connect</span><input type="checkbox" id="restore"></label>
+    <label class="toggle"><span>Keep the screen awake while this page is open</span><input type="checkbox" id="awake"></label>
+    <details>
+      <summary>Last command sent</summary>
+      <p class="mute" id="log">None yet</p>
+    </details>
+  </section>
+</div>
 
 </main>
+
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" data-p="color" aria-selected="true">Color</button>
+  <button role="tab" data-p="fx" aria-selected="false">Effects</button>
+  <button role="tab" data-p="grad" aria-selected="false">Gradient</button>
+  <button role="tab" data-p="scenes" aria-selected="false">Scenes</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="https://cdn.jsdelivr.net/npm/@ios-web-bluetooth/core@2.0.0-beta.2/dist/auto.mjs"></script>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
-let ch=null, dev=null, mode=2, q=Promise.resolve(), pending=null, timer=null;
-const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const hex=b=>b.map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
-const frame=b=>[0x7B,...b,0xBF];
-const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1600)};
+const hexb=b=>b.map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* ---------- state ---------- */
+let ch=null,dev=null,mode=2,q=Promise.resolve();
+let look=store.get('look',{type:'color',value:'#ff0000',bri:100,spd:50});
+let isOn=true;
+
+/* ---------- bluetooth ---------- */
 function send(bytes){
-  const f=frame(bytes);
-  $('log').textContent=hex(f);
-  if(!ch){$('status').textContent='Not connected';return}
-  q=q.then(()=>(ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(new Uint8Array(f)):ch.writeValue(new Uint8Array(f)))).then(()=>new Promise(r=>setTimeout(r,40))).catch(e=>{$('status').textContent='Send failed: '+e.message});
+  const f=[0x7B,...bytes,0xBF];
+  $('log').textContent=hexb(f);
+  if(!ch)return false;
+  q=q.then(()=>ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(new Uint8Array(f)):ch.writeValue(new Uint8Array(f)))
+     .then(()=>new Promise(r=>setTimeout(r,40)))
+     .catch(e=>setStatus('Send failed: '+e.message,false));
+  return true;
 }
-function throttled(fn){pending=fn;if(timer)return;timer=setTimeout(()=>{timer=null;const f=pending;pending=null;f&&f()},90)}
-
-
+const throttle=(()=>{let pend=null,t=null;return fn=>{pend=fn;if(t)return;t=setTimeout(()=>{t=null;const f=pend;pend=null;f&&f()},90)}})();
+function setStatus(txt,on){$('status').textContent=txt;$('status').classList.toggle('on',!!on)}
+function needConn(){if(!ch){toast('Tap Connect first');return true}return false}
 
 $('connect').onclick=async()=>{
-  if(!navigator.bluetooth){$('nobt').hidden=false;$('status').textContent='No Bluetooth in this browser';return}
+  if(ch){letGo();return}
+  if(!navigator.bluetooth){$('nobt').hidden=false;setStatus('No Bluetooth in this browser');return}
   $('nobt').hidden=true;
   try{
-    $('status').textContent='Choose LEDCAR in the list…';
+    setStatus('Pick LEDCAR in the list…');
     dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'LEDCAR'}],optionalServices:[0xffe0]});
+    setStatus('Connecting…');
     const srv=await dev.gatt.connect();
     const s=await srv.getPrimaryService(0xffe0);
     ch=await s.getCharacteristic(0xffe1);
-    dev.addEventListener('gattserverdisconnected',()=>{ch=null;$('status').textContent='Disconnected';$('status').className=''});
-    $('status').textContent='Connected: '+dev.name;$('status').className='on';
-  }catch(e){$('status').textContent='Could not connect: '+e.message}
+    dev.addEventListener('gattserverdisconnected',()=>{ch=null;connUI()});
+    connUI();
+    if($('restore').checked){setPower(true);applyLook(look)}
+  }catch(e){setStatus('Could not connect: '+e.message)}
 };
-
-function letGo(){try{if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}ch=null;$('status').textContent='Disconnected';$('status').className=''}
-$('disc').onclick=letGo;
+function connUI(){
+  if(ch){setStatus('Connected: '+dev.name,true);$('connect').textContent='Disconnect';$('connect').classList.remove('go')}
+  else{setStatus('Not connected');$('connect').textContent='Connect';$('connect').classList.add('go')}
+}
+function letGo(){stopBrowse();try{if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}ch=null;connUI()}
 addEventListener('pagehide',letGo);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')letGo()});
-$('on').onclick=()=>send([0xFF,0x04,0x07,0xFF,0xFF,0xFF,0xFF]);
-$('off').onclick=()=>send([0xFF,0x04,0x06,0xFF,0xFF,0xFF,0xFF]);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')letGo();else if($('awake').checked)wake()});
 
-function setColor(h){mode=2;const [r,g,b]=rgb(h);send([0x01,0x07,r,g,b,0x00,0xFF]);document.documentElement.style.setProperty('--c1',h);document.documentElement.style.setProperty('--c2',h)}
-$('send').onclick=()=>setColor($('pick').value);
-$('pick').addEventListener('input',e=>throttled(()=>setColor(e.target.value)));
+/* ---------- power + brightness ---------- */
+function setPower(on){isOn=on;send([0xFF,0x04,on?0x07:0x06,0xFF,0xFF,0xFF,0xFF]);$('power').classList.toggle('on',on);$('power').setAttribute('aria-pressed',on)}
+$('power').onclick=()=>{if(needConn())return;setPower(!isOn)};
+function sendBri(p){send([0xFF,0x01,Math.round(p*32/100),p,mode,0xFF,0xFF])}
+$('bri').addEventListener('input',e=>{const p=+e.target.value;$('bv').textContent=p;drawSegs('briSegs',p);look.bri=p;saveLook();throttle(()=>sendBri(p))});
+
+function saveLook(){store.set('look',look)}
+function showPreview(){
+  const p=$('preview'),c=$('cluster');let bg,edge;
+  if(look.type==='color'){bg=look.value;edge=look.value;$('mode').textContent='Solid color';$('modeSub').textContent=look.value.toUpperCase()}
+  else if(look.type==='grad'){bg=`linear-gradient(90deg,${look.value.join(',')})`;edge=look.value[0];$('mode').textContent='Gradient';$('modeSub').textContent=look.value.length+' colors'}
+  else{bg='repeating-linear-gradient(90deg,#f2f2ef 0 10px,#3a3f46 10px 20px)';edge='#f4f4f1';$('mode').textContent=look.value+'  '+fxName(look.value);$('modeSub').textContent=''}
+  p.style.background=bg;c.style.borderLeftColor=edge;
+}
+function makeSegs(id){const s=$(id);for(let i=0;i<24;i++)s.insertBefore(document.createElement('i'),s.querySelector('input'))}
+function drawSegs(id,v){const n=Math.round(v/100*24);[...$(id).querySelectorAll('i')].forEach((el,i)=>el.classList.toggle('lit',i<n));}
+
+/* ---------- color wheel ---------- */
+const cv=$('wheel'),cx=cv.getContext('2d'),W=cv.width,R=W/2;
+(function drawWheel(){
+  const img=cx.createImageData(W,W),d=img.data;
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){
+    const dx=x-R,dy=y-R,r=Math.hypot(dx,dy)/R,i=(y*W+x)*4;
+    if(r>1){d[i+3]=0;continue}
+    const h=(Math.atan2(dy,dx)*180/Math.PI+360)%360;
+    const [rr,gg,bb]=hsv(h,r,1);d[i]=rr;d[i+1]=gg;d[i+2]=bb;d[i+3]=r>0.985?Math.round((1-r)/0.015*255):255;
+  }
+  cx.putImageData(img,0,0);
+})();
+function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5)*255,f(3)*255,f(1)*255]}
+function toHsv(hex){const[r,g,b]=rgbOf(hex).map(x=>x/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),dd=mx-mn;let h=0;if(dd){if(mx===r)h=((g-b)/dd)%6;else if(mx===g)h=(b-r)/dd+2;else h=(r-g)/dd+4;h*=60;if(h<0)h+=360}return{h,s:mx?dd/mx:0,v:mx}}
+let H=0,S=1;
+function placeKnob(){const a=H*Math.PI/180;$('knob').style.left=(50+Math.cos(a)*S*50)+'%';$('knob').style.top=(50+Math.sin(a)*S*50)+'%'}
+function fromWheel(){const[r,g,b]=hsv(H,S,1);const h=toHex(r,g,b);$('knob').style.background=h;$('sat').value=Math.round(S*100);showHex(h);return h}
+function showHex(h){$('hex').value=h.toUpperCase();$('native').value=h}
+function pickAt(e){const rc=cv.getBoundingClientRect();const dx=e.clientX-rc.left-rc.width/2,dy=e.clientY-rc.top-rc.height/2;H=(Math.atan2(dy,dx)*180/Math.PI+360)%360;S=Math.min(1,Math.hypot(dx,dy)/(rc.width/2));placeKnob();const h=fromWheel();throttle(()=>setColor(h,false))}
+const ww=$('wheelwrap');let drag=false;
+ww.addEventListener('pointerdown',e=>{drag=true;ww.setPointerCapture(e.pointerId);pickAt(e)});
+ww.addEventListener('pointermove',e=>{if(drag)pickAt(e)});
+ww.addEventListener('pointerup',()=>{drag=false;setColor(look.value)});
+$('sat').addEventListener('input',e=>{S=e.target.value/100;placeKnob();const h=fromWheel();throttle(()=>setColor(h,false))});
+function syncWheel(h){const o=toHsv(h);H=o.h;S=o.s;placeKnob();$('knob').style.background=h;$('sat').value=Math.round(S*100);showHex(h)}
+$('hex').addEventListener('change',e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v)){syncWheel(v.toLowerCase());setColor(v.toLowerCase())}else{toast('Use 6 characters, like FF0000');showHex(look.type==='color'?look.value:'#ff0000')}});
+$('native').addEventListener('input',e=>{syncWheel(e.target.value);throttle(()=>setColor(e.target.value,false))});
+
+function setColor(h,save=true){
+  stopBrowse();mode=2;const[r,g,b]=rgbOf(h);send([0x01,0x07,r,g,b,0x00,0xFF]);
+  look={...look,type:'color',value:h};showPreview();if(save)saveLook();
+}
+
+const PRESETS=[['Red','#ff0000'],['Toyota red','#ff1a1a'],['Orange','#ff5a00'],['Amber','#ffaa00'],['Yellow','#ffe600'],['Lime','#7dff00'],['Green','#00ff40'],['Teal','#00ffc8'],['Ice blue','#00c8ff'],['Blue','#0040ff'],['Deep blue','#0000ff'],['Purple','#7a00ff'],['Violet','#c800ff'],['Pink','#ff00aa'],['Hot pink','#ff0060'],['White','#ffffff']];
+$('presets').innerHTML=PRESETS.map(([n,c])=>`<button style="background:${c}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;syncWheel(b.dataset.c);setColor(b.dataset.c)};
+
+/* ---------- saved lists with edit mode ---------- */
+function editable(btnId,secId,draw){$(btnId).onclick=()=>{const s=$(secId);const on=!s.classList.contains('editing');s.classList.toggle('editing',on);$(btnId).textContent=on?'Done':'Edit';draw()}}
+const editing=id=>$(id).classList.contains('editing');
 
 function drawSaved(){
-  const list=store.get('colors',['#ff0000','#00ff00','#0000ff','#ffffff','#ff00ff','#00ffff']);
-  $('saved').innerHTML=list.map((c,i)=>`<button data-i="${i}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
-  [...$('saved').children].forEach(b=>{
-    const c=list[+b.dataset.i];let t;
-    b.onclick=()=>{$('pick').value=c;setColor(c)};
-    b.oncontextmenu=e=>{e.preventDefault();del(+b.dataset.i)};
-    b.ontouchstart=()=>{t=setTimeout(()=>del(+b.dataset.i),700)};b.ontouchend=()=>clearTimeout(t);
-  });
+  const l=store.get('colors',[]);
+  $('saved').innerHTML=l.map((c,i)=>`<button class="del" style="background:${c}" data-i="${i}" aria-label="Saved color ${c}"></button>`).join('');
+  $('savedEmpty').hidden=l.length>0;
 }
-function del(i){const l=store.get('colors',[]);l.splice(i,1);store.set('colors',l);drawSaved()}
-$('save').onclick=()=>{const l=store.get('colors',['#ff0000','#00ff00','#0000ff','#ffffff','#ff00ff','#00ffff']);if(!l.includes($('pick').value))l.push($('pick').value);store.set('colors',l);drawSaved()};
-drawSaved();
+$('saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=store.get('colors',[]),i=+b.dataset.i;
+  if(editing('savedSec')){l.splice(i,1);store.set('colors',l);drawSaved()}else{syncWheel(l[i]);setColor(l[i])}};
+$('saveColor').onclick=()=>{const c=$('hex').value.toLowerCase();const l=store.get('colors',[]);if(l.includes(c)){toast('Already saved');return}l.push(c);store.set('colors',l);drawSaved();toast('Color saved')};
+editable('editColors','savedSec',drawSaved);
 
-$('bri').addEventListener('input',e=>{const p=+e.target.value;$('bv').textContent=p+'%';throttled(()=>send([0xFF,0x01,Math.round(p*32/100),p,mode,0xFF,0xFF]))});
+/* ---------- effects ---------- */
+const FX=[["Forward dreaming","Dreaming","Forward"],["Backward dreaming","Dreaming","Backward"],["Forward 7 colors","Color chase","Forward"],["Backward 7 colors","Color chase","Backward"],["Forward red, green and blue","Color chase","Forward"],["Backward red, green and blue","Color chase","Backward"],["Forward yellow, cyan and purple","Color chase","Forward"],["Backward yellow, cyan and purple","Color chase","Backward"],["Forward 6 colors, red","6-color chase","Forward"],["Backward 6 colors, red","6-color chase","Backward"],["Forward 6 colors, green","6-color chase","Forward"],["Backward 6 colors, green","6-color chase","Backward"],["Forward 6 colors, blue","6-color chase","Forward"],["Backward 6 colors, blue","6-color chase","Backward"],["Forward 6 colors, cyan","6-color chase","Forward"],["Backward 6 colors, cyan","6-color chase","Backward"],["Forward 6 colors, yellow","6-color chase","Forward"],["Backward 6 colors, yellow","6-color chase","Backward"],["Forward 6 colors, purple","6-color chase","Forward"],["Backward 6 colors, purple","6-color chase","Backward"],["Forward 6 colors, white","6-color chase","Forward"],["Backward 6 colors, white","6-color chase","Backward"],["Forward trailing 7 colors","Trailing","Forward"],["Backward trailing 7 colors","Trailing","Backward"],["Forward trailing red","Trailing","Forward"],["Backward trailing red","Trailing","Backward"],["Forward trailing green","Trailing","Forward"],["Backward trailing green","Trailing","Backward"],["Forward trailing blue","Trailing","Forward"],["Backward trailing blue","Trailing","Backward"],["Forward trailing yellow","Trailing","Forward"],["Backward trailing yellow","Trailing","Backward"],["Forward trailing cyan","Trailing","Forward"],["Backward trailing cyan","Trailing","Backward"],["Forward trailing purple","Trailing","Forward"],["Backward trailing purple","Trailing","Backward"],["Forward trailing white","Trailing","Forward"],["Backward trailing white","Trailing","Backward"],["Forward streaming 7 colors","Streaming","Forward"],["Backward streaming 7 colors","Streaming","Backward"],["Forward stream red, green and blue","Streaming","Forward"],["Backward stream red, green and blue","Streaming","Backward"],["Forward stream yellow, cyan and purple","Streaming","Forward"],["Backward stream yellow, cyan and purple","Streaming","Backward"],["Forward stream red and green","Streaming","Forward"],["Backward stream red and green","Streaming","Backward"],["Forward stream green and blue","Streaming","Forward"],["Backward stream green and blue","Streaming","Backward"],["Forward stream yellow and blue","Streaming","Forward"],["Backward stream yellow and blue","Streaming","Backward"],["Forward stream yellow and cyan","Streaming","Forward"],["Backward stream yellow and cyan","Streaming","Backward"],["Forward stream cyan and purple","Streaming","Forward"],["Backward stream cyan and purple","Streaming","Backward"],["Forward stream black and white","Streaming","Forward"],["Backward stream black and white","Streaming","Backward"],["Open curtain 7 colors","Curtain","Opening"],["Close curtain 7 colors","Curtain","Closing"],["Open curtain red, green and blue","Curtain","Opening"],["Close curtain red, green and blue","Curtain","Closing"],["Open curtain yellow, cyan and purple","Curtain","Opening"],["Close curtain yellow, cyan and purple","Curtain","Closing"],["Forward follow rainbow","Follow","Forward"],["Backward follow rainbow","Follow","Backward"],["Forward follow red, green and blue","Follow","Forward"],["Backward follow red, green and blue","Follow","Backward"],["Forward follow yellow, cyan and purple","Follow","Forward"],["Backward follow yellow, cyan and purple","Follow","Backward"],["Forward float 7 colors","Float","Forward"],["Backward float 7 colors","Float","Backward"],["Forward float red, green and blue","Float","Forward"],["Backward float red, green and blue","Float","Backward"],["Forward float yellow, cyan and purple","Float","Forward"],["Backward float yellow, cyan and purple","Float","Backward"],["Jump 7 colors","Jump","In place"],["Jump red, green and blue","Jump","In place"],["Jump yellow, cyan and purple","Jump","In place"],["Strobe 7 colors","Strobe","In place"],["Strobe red, green and blue","Strobe","In place"],["Strobe yellow, cyan and purple","Strobe","In place"],["Fade 7 and colors","Fade","In place"],["Fade red and yellow","Fade","In place"],["Fade red and purple","Fade","In place"],["Fade green and cyan","Fade","In place"],["Fade green and yellow","Fade","In place"],["Fade blue and purple","Fade","In place"],["Close curtain red","Curtain","Closing"],["Close curtain green","Curtain","Closing"],["Close curtain blue","Curtain","Closing"],["Close curtain yellow","Curtain","Closing"],["Close curtain cyan","Curtain","Closing"],["Close curtain purple","Curtain","Closing"],["Close curtain white","Curtain","Closing"],["Open curtain red","Curtain","Opening"],["Open curtain green","Curtain","Opening"],["Open curtain blue","Curtain","Opening"],["Open curtain yellow","Curtain","Opening"],["Open curtain cyan","Curtain","Opening"],["Open curtain purple","Curtain","Opening"],["Open curtain white","Curtain","Opening"],["Heap up red","Stack up","In place"],["Heap up green","Stack up","In place"],["Heap up blue","Stack up","In place"],["Heap up yellow","Stack up","In place"],["Heap up cyan","Stack up","In place"],["Heap up purple","Stack up","In place"],["Heap up white","Stack up","In place"],["Forward run red","Run","Forward"],["Backward run red","Run","Backward"],["Forward run green","Run","Forward"],["Backward run green","Run","Backward"],["Forward run blue","Run","Forward"],["Backward run blue","Run","Backward"],["Forward run yellow","Run","Forward"],["Backward run yellow","Run","Backward"],["Forward run cyan","Run","Forward"],["Backward run cyan","Run","Backward"],["Forward run purple","Run","Forward"],["Backward run purple","Run","Backward"],["Forward run white","Run","Forward"],["Backward run white","Run","Backward"],["Forward run 7 colors","Run","Forward"],["Backward run 7 colors","Run","Backward"],["Forward run red, green and blue","Run","Forward"],["Backward run red, green and blue","Run","Backward"],["Forward run yellow, cyan and purple","Run","Forward"],["Backward run yellow, cyan and purple","Run","Backward"],["Forward run blue, yellow and purple","Run","Forward"],["Forward run green, blue and yellow","Run","Forward"],["Backward run blue, yellow and purple","Run","Backward"],["Forward run red on white","Run on a background","Forward"],["Backward run red on white","Run on a background","Backward"],["Forward run green on red","Run on a background","Forward"],["Backward run green on red","Run on a background","Backward"],["Forward run blue on green","Run on a background","Forward"],["Backward run blue on green","Run on a background","Backward"],["Forward run yellow on blue","Run on a background","Forward"],["Backward run yellow on blue","Run on a background","Backward"],["Forward run cyan on yellow","Run on a background","Forward"],["Backward run cyan on yellow","Run on a background","Backward"],["Forward run purple on cyan","Run on a background","Forward"],["Backward run purple on cyan","Run on a background","Backward"],["Forward run white on purple","Run on a background","Forward"],["Backward run white on purple","Run on a background","Backward"],["Forward run white on red","Run on a background","Forward"],["Backward run white on red","Run on a background","Backward"],["Forward run 7 colors on red","Run on a background","Forward"],["Backward run 7 colors on red","Run on a background","Backward"],["Forward run 7 colors on green","Run on a background","Forward"],["Backward run 7 colors on green","Run on a background","Backward"],["Forward run 7 colors on blue","Run on a background","Forward"],["Backward run 7 colors on blue","Run on a background","Backward"],["Forward run 7 colors on yellow","Run on a background","Forward"],["Backward run 7 colors on yellow","Run on a background","Backward"],["Forward run 7 colors on cyan","Run on a background","Forward"],["Backward run 7 colors on cyan","Run on a background","Backward"],["Forward run 7 colors on purple","Run on a background","Forward"],["Backward run 7 colors on purple","Run on a background","Backward"],["Forward run 7 colors on white","Run on a background","Forward"],["Backward run 7 colors on white","Run on a background","Backward"],["Forward flow white, red and white","Flow","Forward"],["Backward flow white, red and white","Flow","Backward"],["Forward flow white, green and white","Flow","Forward"],["Backward flow white, green and white","Flow","Backward"],["Forward flow white, blue and white","Flow","Forward"],["Backward flow white, blue and white","Flow","Backward"],["Forward flow white, yellow and white","Flow","Forward"],["Backward flow white, yellow and white","Flow","Backward"],["Forward flow white, green and white","Flow","Forward"],["Backward flow white, green and white","Flow","Backward"],["Forward flow white, purple and white","Flow","Forward"],["Backward flow white, purple and white","Flow","Backward"],["Forward flow red, white and red","Flow","Forward"],["Backward flow red, white and red","Flow","Backward"],["Forward flow green, white and green","Flow","Forward"],["Backward flow green, white and green","Flow","Backward"],["Forward flow blue, white and blue","Flow","Forward"],["Backward flow blue, white and blue","Flow","Backward"],["Forward flow yellow, white and yellow","Flow","Forward"],["Backward flow yellow, white and yellow","Flow","Backward"],["Forward flow cyan, white and cyan","Flow","Forward"],["Backward flow cyan, white and cyan","Flow","Backward"],["Forward flow purple, white and purple","Flow","Forward"],["Backward flow purple, white and purple","Flow","Backward"],["Forward run green on blue","Run on a background","Forward"],["Backward run green on blue","Run on a background","Backward"],["Forward run green on red","Run on a background","Forward"],["Backward run green on red","Run on a background","Backward"],["Forward run red on blue","Run on a background","Forward"],["Backward run red on blue","Run on a background","Backward"],["Forward run cyan on yellow","Run on a background","Forward"],["Backward run cyan on yellow","Run on a background","Backward"],["Forward run yellow on purple","Run on a background","Forward"],["Backward run yellow on purple","Run on a background","Backward"],["Forward run white on yellow","Run on a background","Forward"],["Backward run white on yellow","Run on a background","Backward"],["Forward run yellow on white","Run on a background","Forward"],["Backward run yellow on white","Run on a background","Backward"],["Forward swab 7 colors","Swab","Forward"],["Backward swab 7 colors","Swab","Backward"],["Forward swab red, green and blue","Swab","Forward"],["Backward swab red, green and blue","Swab","Backward"],["Forward swab yellow, cyan and purple","Swab","Forward"],["Backward swab yellow, cyan and purple","Swab","Backward"],["Open curtain swab 7 colors","Swab","Opening"],["Close curtain swab 7 colors","Swab","Closing"],["Open curtain swab red, green and blue","Swab","Opening"],["Close curtain swab red, green and blue","Swab","Closing"],["Open curtain swab yellow, cyan and purple","Swab","Opening"],["Close curtain swab yellow, cyan and purple","Swab","Closing"]];
+const fxName=n=>FX[n-1]?FX[n-1][0]:'Effect '+n;
+let fDir='Both',bGroup=null;
+const DIRS=['Both','Forward','Backward'];
+const dirOk=x=>fDir==='Both'||x[2]==='In place'||(fDir==='Forward'?(x[2]==='Forward'||x[2]==='Opening'):(x[2]==='Backward'||x[2]==='Closing'));
+const visible=()=>{const out=[];FX.forEach((x,i)=>{if((!bGroup||x[1]===bGroup)&&dirOk(x))out.push(i+1)});return out};
+function showEff(n){$('effName').textContent=fxName(n);const x=FX[n-1];$('effMeta').textContent=x?x[1]+', '+x[2].toLowerCase():'';
+  document.querySelectorAll('.fx button').forEach(b=>b.classList.toggle('now',+b.dataset.n===n))}
+function drawFxList(){
+  const open=new Set([...document.querySelectorAll('.group[open]')].map(d=>d.dataset.t));
+  const types=[...new Set(FX.map(x=>x[1]))];
+  $('dirVal').textContent=fDir==='Both'?'Both':fDir+' only';
+  $('groups').innerHTML=types.map(t=>{
+    const items=[];FX.forEach((x,i)=>{if(x[1]===t&&dirOk(x))items.push(i+1)});
+    return `<details class="group" data-t="${t}"${open.has(t)?' open':''}><summary>${t}<span class="c">${items.length}</span><span class="sp"></span></summary>
+      <button class="gb" data-b="${t}">Browse this group</button>
+      <div class="list fx">${items.map(n=>`<button data-n="${n}"><span class="n wide">${n}</span><span class="t">${FX[n-1][0]}</span></button>`).join('')}</div></details>`}).join('');
+  showEff(+$('eff').value)}
+$('dirBtn').onclick=()=>{fDir=DIRS[(DIRS.indexOf(fDir)+1)%3];drawFxList();if(browsing){stopBrowse();startBrowse()}};
+$('groups').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.b){bGroup=b.dataset.b;stopBrowse();startBrowse();return}
+  if(needConn())return;playE(+b.dataset.n)};
 
-const clampE=n=>Math.min(210,Math.max(1,n|0||1));
-function playE(){mode=0;const n=clampE(+$('eff').value);$('eff').value=n;send([0xFF,0x03,n,0xFF,0xFF,0xFF,0xFF])}
-$('go').onclick=playE;
-$('prev').onclick=()=>{$('eff').value=clampE(+$('eff').value-1);playE()};
-$('next').onclick=()=>{$('eff').value=clampE(+$('eff').value+1);playE()};
-$('spd').addEventListener('input',e=>{$('sv').textContent=e.target.value;throttled(()=>send([0xFF,0x02,+e.target.value,0xFF,0x00,0xFF,0xFF]))});
-function drawFavs(){const f=store.get('favs',[]);$('favs').innerHTML=f.length?f.map(n=>`<button data-n="${n}">#${n}</button>`).join(''):'<span class="muted">None saved yet</span>';[...$('favs').querySelectorAll('button')].forEach(b=>b.onclick=()=>{$('eff').value=b.dataset.n;playE()})}
-$('fav').onclick=()=>{const f=store.get('favs',[]);const n=clampE(+$('eff').value);if(!f.includes(n))f.push(n);store.set('favs',f);drawFavs()};
-drawFavs();
+const clampE=n=>{n=Math.round(n)||1;return n>210?1:n<1?210:n};
+function playE(n){stopBrowseIfManual();mode=0;n=clampE(n);$('eff').value=n;showEff(n);send([0xFF,0x03,n,0xFF,0xFF,0xFF,0xFF]);look={...look,type:'effect',value:n};showPreview();saveLook()}
+let browsing=null,manual=true;
+function stopBrowseIfManual(){if(manual)stopBrowse()}
+$('play').onclick=()=>{if(needConn())return;playE(+$('eff').value)};
+$('prev').onclick=()=>{if(needConn())return;playE(+$('eff').value-1)};
+$('next').onclick=()=>{if(needConn())return;playE(+$('eff').value+1)};
+$('eff').addEventListener('change',()=>playE(+$('eff').value));
+function sendSpd(v){send([0xFF,0x02,v,0xFF,0x00,0xFF,0xFF])}
+$('spd').addEventListener('input',e=>{const v=+e.target.value;$('sv').textContent=v;drawSegs('spdSegs',v);look.spd=v;saveLook();throttle(()=>sendSpd(v))});
 
+let secs=4;
+document.querySelectorAll('.seg3 button').forEach(b=>b.onclick=()=>{secs=+b.dataset.s;document.querySelectorAll('.seg3 button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(browsing){stopBrowse();startBrowse()}});
+function startBrowse(){if(needConn())return;manual=false;const v=visible();if(v.length&&!v.includes(+$('eff').value))$('eff').value=v[0];playE(+$('eff').value);manual=true;browsing=setInterval(()=>{manual=false;const v=visible(),cur=+$('eff').value;let i=v.indexOf(cur);const nx=v.length?v[(i+1)%v.length]:cur+1;playE(nx);manual=true},secs*1000);$('browse').textContent=bGroup?'Stop browsing '+bGroup.toLowerCase():'Stop browsing';$('browse').classList.remove('go');wake()}
+function stopBrowse(){if(!browsing){return}clearInterval(browsing);browsing=null;$('browse').textContent='Start browsing';$('browse').classList.add('go')}
+$('browse').onclick=()=>{if(browsing)stopBrowse();else{bGroup=null;startBrowse()}};
+
+function drawFavs(){
+  const f=store.get('favs2',null)??store.get('favs',[]).map(n=>({n,name:''}));
+  store.set('favs2',f);
+  $('favs').innerHTML=f.map((x,i)=>`<button data-i="${i}"><span class="t"><b class="wide">${x.n}</b>&nbsp; ${x.name?esc(x.name):fxName(x.n)}</span><span class="x">Delete</span></button>`).join('');
+  $('favsEmpty').hidden=f.length>0;
+}
+$('star').onclick=()=>{const n=clampE(+$('eff').value);const f=store.get('favs2',[]);if(f.some(x=>x.n===n)){toast('Effect '+n+' is already saved');return}
+  f.push({n,name:''});store.set('favs2',f);drawFavs();toast('Saved effect '+n)};
+$('favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=store.get('favs2',[]),i=+b.dataset.i;
+  if(editing('favSec')){f.splice(i,1);store.set('favs2',f);drawFavs()}else{if(needConn())return;playE(f[i].n)}};
+editable('editFavs','favSec',drawFavs);
+
+/* ---------- gradients ---------- */
 let gcols=['#ff0000','#0000ff'];
-function drawG(){$('gcols').innerHTML=gcols.map((c,i)=>`<input type="color" value="${c}" data-i="${i}" aria-label="Gradient color ${i+1}">`).join('');[...$('gcols').children].forEach(inp=>inp.oninput=()=>{gcols[+inp.dataset.i]=inp.value;showG()});showG()}
-function showG(){document.documentElement.style.setProperty('--c1',gcols[0]);document.documentElement.style.setProperty('--c2',gcols[gcols.length-1])}
-$('gadd').onclick=()=>{if(gcols.length<8){gcols.push('#00ff00');drawG()}};
-$('grem').onclick=()=>{if(gcols.length>2){gcols.pop();drawG()}};
-function playG(cols){mode=0;send([0xFF,0x13,0x00,0xFF,0xFF,0xFF,0xFF]);cols.forEach((c,i)=>{const [r,g,b]=rgb(c);send([i+1,0x0E,0xFD,r,g,b,cols.length])})}
-$('gplay').onclick=()=>playG(gcols);
-function drawGS(){const s=store.get('grads',[]);$('gsaved').innerHTML=s.map((g,i)=>`<button data-i="${i}" style="background:linear-gradient(90deg,${g.join(',')});color:#fff;text-shadow:0 1px 2px #000">Gradient ${i+1}</button>`).join('');[...$('gsaved').children].forEach(b=>b.onclick=()=>{gcols=[...s[+b.dataset.i]];drawG();playG(gcols)})}
-$('gsave').onclick=()=>{const s=store.get('grads',[]);s.push([...gcols]);store.set('grads',s);drawGS()};
-drawG();drawGS();
+function drawG(){
+  $('gcols').innerHTML=gcols.map((c,i)=>`<label style="background:${c}"><span class="sr">Gradient color ${i+1}</span><input type="color" value="${c}" data-i="${i}"></label>`).join('');
+}
+$('gcols').addEventListener('input',e=>{const i=+e.target.dataset.i;gcols[i]=e.target.value;e.target.parentElement.style.background=e.target.value});
+$('gadd').onclick=()=>{if(gcols.length>=8){toast('8 colors max');return}gcols.push(gcols[gcols.length-1]);drawG()};
+$('grem').onclick=()=>{if(gcols.length<=2){toast('2 colors minimum');return}gcols.pop();drawG()};
+$('gflip').onclick=()=>{gcols.reverse();drawG()};
+function playG(cols){stopBrowse();mode=0;send([0xFF,0x13,0x00,0xFF,0xFF,0xFF,0xFF]);cols.forEach((c,i)=>{const[r,g,b]=rgbOf(c);send([i+1,0x0E,0xFD,r,g,b,cols.length])});look={...look,type:'grad',value:[...cols]};showPreview();saveLook()}
+$('gplay').onclick=()=>{if(needConn())return;playG(gcols)};
+
+const GPRE=[['Sunset',['#ff2a00','#ff8a00','#ff0080']],['Ocean',['#0040ff','#00c8ff','#00ffc8']],['Aurora',['#00ff60','#00c8ff','#7a00ff']],['Synthwave',['#ff00aa','#7a00ff','#00c8ff']],['Fire',['#ff0000','#ff5a00','#ffaa00']],['Ice',['#ffffff','#00c8ff','#0040ff']],['Toxic',['#7dff00','#00ff40','#00ffc8']],['Royal',['#0000ff','#7a00ff','#c800ff']]];
+const bar=c=>`<span class="bar" style="background:linear-gradient(90deg,${c.join(',')})"></span>`;
+$('gpresets').innerHTML=GPRE.map(([n,c],i)=>`<button data-i="${i}">${bar(c)}<span class="t">${n}</span></button>`).join('');
+$('gpresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;gcols=[...GPRE[+b.dataset.i][1]];drawG();if(ch)playG(gcols)};
+
+function drawGS(){const s=store.get('grads',[]);$('gsaved').innerHTML=s.map((g,i)=>`<button data-i="${i}">${bar(g)}<span class="t">Gradient ${i+1}</span><span class="x">Delete</span></button>`).join('');$('gsEmpty').hidden=s.length>0}
+$('gsaved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=store.get('grads',[]),i=+b.dataset.i;
+  if(editing('gsSec')){s.splice(i,1);store.set('grads',s);drawGS()}else{gcols=[...s[i]];drawG();if(ch)playG(gcols)}};
+$('gsave').onclick=()=>{const s=store.get('grads',[]);s.push([...gcols]);store.set('grads',s);drawGS();toast('Gradient saved')};
+editable('editGrads','gsSec',drawGS);
+
+/* ---------- scenes ---------- */
+function applyLook(L){
+  if(L.type==='color'){syncWheel(L.value);setColor(L.value)}
+  else if(L.type==='effect'){$('eff').value=L.value;playE(L.value);sendSpd(L.spd||50)}
+  else if(L.type==='grad'){gcols=[...L.value];drawG();playG(gcols);sendSpd(L.spd||50)}
+  const b=L.bri||100;$('bri').value=b;$('bv').textContent=b;drawSegs('briSegs',b);sendBri(b);
+  const s=L.spd||50;$('spd').value=s;$('sv').textContent=s;drawSegs('spdSegs',s);
+  look={...L};saveLook();showPreview();
+}
+const describe=L=>L.type==='color'?'solid color':L.type==='effect'?fxName(L.value).toLowerCase():'gradient';
+const sceneBar=L=>L.type==='color'?bar([L.value,L.value]):L.type==='grad'?bar(L.value):'<span class="bar" style="background:repeating-linear-gradient(90deg,#19d3c5 0 6px,#7c5cff 6px 12px,#ff4d6d 12px 18px)"></span>';
+function drawScenes(){const s=store.get('scenes',[]);$('scenes').innerHTML=s.map((x,i)=>`<button data-i="${i}">${sceneBar(x.look)}<span class="t">${esc(x.name)}</span><span class="x">Delete</span></button>`).join('');$('scEmpty').hidden=s.length>0}
+$('sceneSave').onclick=()=>{const name=(prompt('Name this scene','')||'').trim().slice(0,24);if(!name)return;const s=store.get('scenes',[]);s.push({name,look:{...look}});store.set('scenes',s);drawScenes();toast('Saved '+name+', '+describe(look))};
+$('scenes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=store.get('scenes',[]),i=+b.dataset.i;
+  if(editing('scSec')){s.splice(i,1);store.set('scenes',s);drawScenes()}else{if(needConn())return;if(!isOn)setPower(true);applyLook(s[i].look);toast(s[i].name)}};
+editable('editScenes','scSec',drawScenes);
+
+/* ---------- settings ---------- */
+$('restore').checked=store.get('restore',true);
+$('restore').onchange=e=>store.set('restore',e.target.checked);
+$('awake').checked=store.get('awake',false);
+let lock=null;
+async function wake(){if(!$('awake').checked&&!browsing)return;try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+$('awake').onchange=e=>{store.set('awake',e.target.checked);if(e.target.checked)wake();else if(lock){lock.release();lock=null}};
+
+/* ---------- tabs ---------- */
+const tabs=[...document.querySelectorAll('nav button')];
+function showTab(p){tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.p===p));['color','fx','grad','scenes'].forEach(x=>$('p-'+x).hidden=x!==p);store.set('tab',p);scrollTo(0,0)}
+tabs.forEach(t=>t.onclick=()=>showTab(t.dataset.p));
+
+/* ---------- start ---------- */
+$('bri').value=look.bri||100;$('bv').textContent=look.bri||100;
+$('spd').value=look.spd||50;$('sv').textContent=look.spd||50;
+makeSegs('briSegs');makeSegs('spdSegs');drawSegs('briSegs',look.bri||100);drawSegs('spdSegs',look.spd||50);
+if(look.type==='effect')$('eff').value=look.value;
+if(look.type==='grad')gcols=[...look.value];
+syncWheel(look.type==='color'?look.value:'#ff0000');
+drawFxList();drawSaved();drawFavs();drawG();drawGS();drawScenes();showPreview();
+showTab(store.get('tab','color'));
+if($('awake').checked)wake();
 }
 </script>
 </body>
