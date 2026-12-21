@@ -94,7 +94,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 
 </main>
 
-<script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ios-web-bluetooth/core@2.0.0-beta.2/dist/auto.mjs"></script>
+<script type="module">
 {
 const $=id=>document.getElementById(id);
 let ch=null, dev=null, mode=2, q=Promise.resolve(), pending=null, timer=null;
@@ -111,9 +112,11 @@ function send(bytes){
 }
 function throttled(fn){pending=fn;if(timer)return;timer=setTimeout(()=>{timer=null;const f=pending;pending=null;f&&f()},90)}
 
-if(!navigator.bluetooth){$('nobt').hidden=false}
+
 
 $('connect').onclick=async()=>{
+  if(!navigator.bluetooth){$('nobt').hidden=false;$('status').textContent='No Bluetooth in this browser';return}
+  $('nobt').hidden=true;
   try{
     $('status').textContent='Choose LEDCAR in the list…';
     dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'LEDCAR'}],optionalServices:[0xffe0]});
