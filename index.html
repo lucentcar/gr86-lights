@@ -179,7 +179,7 @@ body[data-tab=grad] .cluster[data-type=grad] .readout{margin-bottom:0}
 <div class="panel" id="p-color">
   <section>
     <div class="wheelwrap" id="wheelwrap"><canvas id="wheel" width="600" height="600" aria-label="Color wheel. Drag to pick a color."></canvas><div id="knob"></div></div>
-    <div class="field"><label for="sat">Strength</label><input type="range" id="sat" min="0" max="100" value="100"></div>
+    <div class="field"><label for="dark">Darkness</label><input type="range" id="dark" min="0" max="95" value="0"></div>
     <div class="hexrow">
       <label for="hex" class="sr">Color code</label>
       <input id="hex" value="#FF0000" maxlength="7" autocomplete="off" spellcheck="false">
@@ -380,17 +380,19 @@ const cv=$('wheel'),cx=cv.getContext('2d'),W=cv.width,R=W/2;
 })();
 function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5)*255,f(3)*255,f(1)*255]}
 function toHsv(hex){const[r,g,b]=rgbOf(hex).map(x=>x/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),dd=mx-mn;let h=0;if(dd){if(mx===r)h=((g-b)/dd)%6;else if(mx===g)h=(b-r)/dd+2;else h=(r-g)/dd+4;h*=60;if(h<0)h+=360}return{h,s:mx?dd/mx:0,v:mx}}
-let H=0,S=1;
+let H=0,S=1,V=1;
 function placeKnob(){const a=H*Math.PI/180;$('knob').style.left=(50+Math.cos(a)*S*50)+'%';$('knob').style.top=(50+Math.sin(a)*S*50)+'%'}
-function fromWheel(){const[r,g,b]=hsv(H,S,1);const h=toHex(r,g,b);$('knob').style.background=h;$('sat').value=Math.round(S*100);showHex(h);return h}
+function shade(){cv.style.filter=V<1?`brightness(${Math.max(.08,V)})`:'';$('dark').value=Math.round((1-V)*100)}
+function fromWheel(){const[r,g,b]=hsv(H,S,V);const h=toHex(r,g,b);$('knob').style.background=h;shade();showHex(h);return h}
 function showHex(h){$('hex').value=h.toUpperCase();$('native').value=h}
 function pickAt(e){const rc=cv.getBoundingClientRect();const dx=e.clientX-rc.left-rc.width/2,dy=e.clientY-rc.top-rc.height/2;H=(Math.atan2(dy,dx)*180/Math.PI+360)%360;S=Math.min(1,Math.hypot(dx,dy)/(rc.width/2));placeKnob();const h=fromWheel();throttle(()=>setColor(h,false))}
 const ww=$('wheelwrap');let drag=false;
 ww.addEventListener('pointerdown',e=>{drag=true;ww.setPointerCapture(e.pointerId);pickAt(e)});
 ww.addEventListener('pointermove',e=>{if(drag)pickAt(e)});
 ww.addEventListener('pointerup',()=>{drag=false;setColor(look.value)});
-$('sat').addEventListener('input',e=>{S=e.target.value/100;placeKnob();const h=fromWheel();throttle(()=>setColor(h,false))});
-function syncWheel(h){const o=toHsv(h);H=o.h;S=o.s;placeKnob();$('knob').style.background=h;$('sat').value=Math.round(S*100);showHex(h)}
+$('dark').addEventListener('input',e=>{V=1-e.target.value/100;const h=fromWheel();throttle(()=>setColor(h,false))});
+$('dark').addEventListener('change',()=>setColor(look.value));
+function syncWheel(h){const o=toHsv(h);H=o.h;S=o.s;V=o.v||1;placeKnob();$('knob').style.background=h;shade();showHex(h)}
 $('hex').addEventListener('change',e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v)){syncWheel(v.toLowerCase());setColor(v.toLowerCase())}else{toast('Use 6 characters, like FF0000');showHex(look.type==='color'?look.value:'#ff0000')}});
 $('native').addEventListener('input',e=>{syncWheel(e.target.value);throttle(()=>setColor(e.target.value,false))});
 
@@ -530,9 +532,9 @@ $('gplay').onclick=()=>{if(needConn())return;playG(gcols)};
 const GPRE=[
 ['Sunset',['#ff2a00','#ff8a00','#ff0080']],['Ocean',['#0040ff','#00c8ff','#00ffc8']],['Aurora',['#00ff60','#00c8ff','#7a00ff']],['Synthwave',['#ff00aa','#7a00ff','#00c8ff']],
 ['Fire',['#ff0000','#ff5a00','#ffaa00']],['Ice',['#ffffff','#00c8ff','#0040ff']],['Toxic',['#7dff00','#00ff40','#00ffc8']],['Royal',['#0000ff','#7a00ff','#c800ff']],
-['Rainbow',['#ff0000','#ff8a00','#ffe600','#00ff40','#00c8ff','#0040ff','#7a00ff']],['Miami',['#ff00aa','#00ffc8']],['Cotton candy',['#ff4fd8','#ffffff','#4fc3ff']],['Tropical',['#ffaa00','#00ffc8','#ff0060']],
+['Rainbow',['#ff0000','#ff8a00','#ffe600','#00ff40','#00c8ff','#0040ff','#7a00ff']],['Miami',['#ff00aa','#00ff5a']],['Cotton candy',['#ff4fd8','#ffffff','#4fc3ff']],['Tropical',['#ffaa00','#00ffc8','#ff0060']],
 ['Lava',['#ff0000','#ff2a00','#ff5a00','#ff0000']],['Deep sea',['#000a40','#0040ff','#00ffc8']],['Forest',['#00ff40','#7dff00','#00a020']],['Galaxy',['#3a00ff','#c800ff','#ff00aa','#0040ff']],
-['Candy cane',['#ff0000','#ffffff']],['Mint',['#00ffc8','#ffffff']],['Peach',['#ff5a00','#ff9aa0','#ffd0a0']],['Lemon lime',['#ffe600','#7dff00']],
+['Candy cane',['#ff0000','#ffffff']],['Mint',['#00ff5a','#ffffff']],['Peach',['#ff5a00','#ff9aa0','#ffd0a0']],['Lemon lime',['#ffe600','#7dff00']],
 ['Blue flame',['#ffffff','#00c8ff','#0000ff']],['Grape',['#7a00ff','#ff00aa']],['Cyber',['#00ffc8','#0040ff','#ff00aa']],['Night drive',['#ff0000','#7a00ff','#0000ff']],
 ['Golden hour',['#ff5a00','#ffaa00','#ffe600']],['Northern lights',['#00ff60','#00ffc8','#0040ff','#c800ff']],['Neon',['#ff0060','#ffe600','#00ff40','#00c8ff']],['Ember',['#ff2a00','#ff0060','#7a00ff']]];
 const bar=c=>`<span class="bar" style="background:linear-gradient(90deg,${c.join(',')})"></span>`;
