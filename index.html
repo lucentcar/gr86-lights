@@ -99,31 +99,47 @@ nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--redline);
 .seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:750}
 
 /* ---- gradient ---- */
-.gcols{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.gcols label{position:relative;width:64px;height:64px;border-radius:3px;border:1px solid #0005;overflow:hidden}
-.gcols input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0}
+.gcols{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px;padding-top:8px}
+.gbox{position:relative;width:64px;height:64px;border-radius:3px;border:1px solid #0006;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.gbox input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.gbox .rm{position:absolute;top:-9px;right:-9px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:var(--raised);border:1px solid var(--line);color:var(--ink);font-size:15px;line-height:1;display:grid;place-items:center}
+.gbox .rm::before{content:"";position:absolute;inset:-9px}
+.gbox.lift{z-index:3;box-shadow:0 8px 20px #000a;cursor:grabbing;transition:none}
+.gbox.shift{transition:transform .15s}
+.gadd{width:64px;height:64px;min-height:0;padding:0;background:none;border:2px dashed var(--line);color:var(--mute);font-size:30px;font-weight:400;border-radius:3px}
 
 /* ---- effect list ---- */
 #effName{margin:10px 0 0;font-size:17px;font-weight:650;min-height:25px}
 #effMeta{margin:2px 0 0}
-.dirbtn{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:12px}
-.dirbtn .v{font-weight:750}
+.dirtop{display:none;align-items:center;gap:12px;margin-top:10px}
+body[data-tab=fx] .dirtop{display:flex}
+.dirtop .lbl{font-size:13px;color:var(--mute);width:62px}
+.sw2{flex:1;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.sw2 button{border:0;border-radius:0;background:none;color:var(--mute);min-height:44px}
+.sw2 button+button{border-left:1px solid var(--line)}
+.sw2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:750}
+.strip{display:none}
+.readout{margin-bottom:10px}
+body[data-tab=grad] .cluster[data-type=grad] .strip{display:block}
+body[data-tab=grad] .cluster[data-type=grad] .readout{margin-bottom:0}
 .group{border-bottom:1px solid var(--line)}
 .group:last-child{border-bottom:0}
-.group summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;font-size:17px;font-weight:700}
+.group summary{color:var(--ink);list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;font-size:17px;font-weight:700}
 .group summary::-webkit-details-marker{display:none}
 .group summary .c{color:var(--mute);font-weight:500;font-size:15px}
 .group summary .sp{flex:1}
 .group summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px 0}
 .group[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
-.group .gb{margin:0 0 8px}
 .group .list{margin-bottom:10px}
 .fx button .n{width:40px;flex:none;font-variant-numeric:tabular-nums}
 .fx button.now{background:var(--panel);box-shadow:inset 4px 0 0 var(--redline)}
+#gpresets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gpresets button{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;text-align:left;background:var(--panel);min-height:0}
+#gpresets .bar{width:100%;height:18px;border:1px solid #0006}
 /* ---- settings ---- */
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--line)}
 .toggle input{width:24px;height:24px;accent-color:var(--red);flex:none}
-details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;align-items:center}
+#p-scenes details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;align-items:center}
 #log{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:0}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:4px;font-size:15px;font-weight:650;opacity:0;transition:opacity .15s;pointer-events:none;z-index:9;max-width:608px;margin:0 auto}
 #toast.show{opacity:1}
@@ -146,6 +162,10 @@ details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;al
       <div class="segs" id="briSegs"><input type="range" id="bri" min="1" max="100" value="100" aria-label="Brightness"></div>
       <span class="num wide" id="bv">100</span>
     </div>
+  </div>
+  <div class="dirtop" id="dirTop" role="group" aria-label="Effect direction">
+    <span class="lbl">Direction</span>
+    <div class="sw2"><button data-d="Forward" aria-pressed="true">Forward</button><button data-d="Backward" aria-pressed="false">Backward</button></div>
   </div>
   <p class="mute" id="nobt" hidden>This browser can't use Bluetooth. Open this page in Safari with beacio allowed, or in the Bluefy app.</p>
 </header>
@@ -192,8 +212,8 @@ details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;al
   </section>
   <section>
     <h2 class="wide">Browse</h2>
-    <p class="mute" style="margin:0 0 12px">Steps through every effect, one after another, using the direction set below. To browse one kind only, open its group and tap Browse this group. Tap Save when you see one you like.</p>
-    <div class="seg3" role="group" aria-label="Time on each effect">
+    <p class="mute" style="margin:0 0 12px">Steps through every effect, one after another, in the direction picked at the top. Tap Save when you see one you like.</p>
+    <div class="seg3" id="secSeg" role="group" aria-label="Time on each effect">
       <button data-s="2" aria-pressed="false">2 sec</button><button data-s="4" aria-pressed="true">4 sec</button><button data-s="8" aria-pressed="false">8 sec</button>
     </div>
     <div class="row" style="margin-top:10px"><button id="browse" class="go" style="flex:1">Start browsing</button><button id="star" style="flex:1">Save effect</button></div>
@@ -205,7 +225,6 @@ details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;al
   </section>
   <section>
     <h2 class="wide">All effects</h2>
-    <button class="dirbtn" id="dirBtn"><span>Direction</span><span class="v" id="dirVal">Both</span></button>
     <div id="groups"></div>
   </section>
 </div>
@@ -214,14 +233,15 @@ details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;al
   <section>
     <h2 class="wide">Gradient <span class="sp"></span><span class="mute" style="font-variation-settings:'wdth' 100;font-weight:400">2 to 8 colors</span></h2>
     <div class="gcols" id="gcols"></div>
-    <div class="row"><button id="gadd">Add color</button><button id="grem">Remove color</button><button id="gflip">Reverse</button></div>
+    <p class="mute" style="margin:0 0 10px">Tap a box to change its color. Drag a box to move it.</p>
+    <div class="row"><button id="gflip">Reverse order</button></div>
     <button id="gplay" class="go full">Play gradient</button>
     <button id="gsave" class="full">Save gradient</button>
     <p class="mute" style="margin:10px 0 0">Gradients move at the speed set on the Effects tab.</p>
   </section>
   <section>
-    <h2 class="wide">Ideas</h2>
-    <div class="list" id="gpresets"></div>
+    <h2 class="wide">Presets</h2>
+    <div id="gpresets"></div>
   </section>
   <section id="gsSec">
     <h2 class="wide">My gradients <span class="sp"></span><button id="editGrads" class="quiet">Edit</button></h2>
@@ -245,6 +265,15 @@ details summary{cursor:pointer;color:var(--mute);min-height:48px;display:flex;al
     <h2 class="wide">Settings</h2>
     <label class="toggle"><span>Turn on and bring back my last look when I connect</span><input type="checkbox" id="restore"></label>
     <label class="toggle"><span>Keep the screen awake while this page is open</span><input type="checkbox" id="awake"></label>
+  </section>
+  <section>
+    <h2 class="wide">Backup</h2>
+    <p class="mute" style="margin:0 0 12px">Your colors, effects, gradients and scenes are saved in this browser. Make a backup file now and then so you can bring them back if Safari clears its data, or move them to another browser.</p>
+    <div class="row"><button id="bkSave" style="flex:1">Save backup file</button><button id="bkLoad" style="flex:1">Restore from file</button></div>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <p class="mute" id="bkInfo" style="margin:10px 0 0"></p>
+  </section>
+  <section>
     <details>
       <summary>Last command sent</summary>
       <p class="mute" id="log">None yet</p>
@@ -328,7 +357,7 @@ function showPreview(){
   if(look.type==='color'){bg=look.value;edge=look.value;$('mode').textContent='Solid color';$('modeSub').textContent=look.value.toUpperCase()}
   else if(look.type==='grad'){bg=`linear-gradient(90deg,${look.value.join(',')})`;edge=look.value[0];$('mode').textContent='Gradient';$('modeSub').textContent=look.value.length+' colors'}
   else{bg='repeating-linear-gradient(90deg,#f2f2ef 0 10px,#3a3f46 10px 20px)';edge='#f4f4f1';$('mode').textContent=look.value+'  '+fxName(look.value);$('modeSub').textContent=''}
-  p.style.background=bg;c.style.borderLeftColor=edge;
+  p.style.background=bg;c.style.borderLeftColor=edge;c.dataset.type=look.type;
 }
 function makeSegs(id){const s=$(id);for(let i=0;i<24;i++)s.insertBefore(document.createElement('i'),s.querySelector('input'))}
 function drawSegs(id,v){const n=Math.round(v/100*24);[...$(id).querySelectorAll('i')].forEach((el,i)=>el.classList.toggle('lit',i<n));}
@@ -385,31 +414,43 @@ $('saveColor').onclick=()=>{const c=$('hex').value.toLowerCase();const l=store.g
 editable('editColors','savedSec',drawSaved);
 
 /* ---------- effects ---------- */
-const FX=[["Forward dreaming","Dreaming","Forward"],["Backward dreaming","Dreaming","Backward"],["Forward 7 colors","Color chase","Forward"],["Backward 7 colors","Color chase","Backward"],["Forward red, green and blue","Color chase","Forward"],["Backward red, green and blue","Color chase","Backward"],["Forward yellow, cyan and purple","Color chase","Forward"],["Backward yellow, cyan and purple","Color chase","Backward"],["Forward 6 colors, red","6-color chase","Forward"],["Backward 6 colors, red","6-color chase","Backward"],["Forward 6 colors, green","6-color chase","Forward"],["Backward 6 colors, green","6-color chase","Backward"],["Forward 6 colors, blue","6-color chase","Forward"],["Backward 6 colors, blue","6-color chase","Backward"],["Forward 6 colors, cyan","6-color chase","Forward"],["Backward 6 colors, cyan","6-color chase","Backward"],["Forward 6 colors, yellow","6-color chase","Forward"],["Backward 6 colors, yellow","6-color chase","Backward"],["Forward 6 colors, purple","6-color chase","Forward"],["Backward 6 colors, purple","6-color chase","Backward"],["Forward 6 colors, white","6-color chase","Forward"],["Backward 6 colors, white","6-color chase","Backward"],["Forward trailing 7 colors","Trailing","Forward"],["Backward trailing 7 colors","Trailing","Backward"],["Forward trailing red","Trailing","Forward"],["Backward trailing red","Trailing","Backward"],["Forward trailing green","Trailing","Forward"],["Backward trailing green","Trailing","Backward"],["Forward trailing blue","Trailing","Forward"],["Backward trailing blue","Trailing","Backward"],["Forward trailing yellow","Trailing","Forward"],["Backward trailing yellow","Trailing","Backward"],["Forward trailing cyan","Trailing","Forward"],["Backward trailing cyan","Trailing","Backward"],["Forward trailing purple","Trailing","Forward"],["Backward trailing purple","Trailing","Backward"],["Forward trailing white","Trailing","Forward"],["Backward trailing white","Trailing","Backward"],["Forward streaming 7 colors","Streaming","Forward"],["Backward streaming 7 colors","Streaming","Backward"],["Forward stream red, green and blue","Streaming","Forward"],["Backward stream red, green and blue","Streaming","Backward"],["Forward stream yellow, cyan and purple","Streaming","Forward"],["Backward stream yellow, cyan and purple","Streaming","Backward"],["Forward stream red and green","Streaming","Forward"],["Backward stream red and green","Streaming","Backward"],["Forward stream green and blue","Streaming","Forward"],["Backward stream green and blue","Streaming","Backward"],["Forward stream yellow and blue","Streaming","Forward"],["Backward stream yellow and blue","Streaming","Backward"],["Forward stream yellow and cyan","Streaming","Forward"],["Backward stream yellow and cyan","Streaming","Backward"],["Forward stream cyan and purple","Streaming","Forward"],["Backward stream cyan and purple","Streaming","Backward"],["Forward stream black and white","Streaming","Forward"],["Backward stream black and white","Streaming","Backward"],["Open curtain 7 colors","Curtain","Opening"],["Close curtain 7 colors","Curtain","Closing"],["Open curtain red, green and blue","Curtain","Opening"],["Close curtain red, green and blue","Curtain","Closing"],["Open curtain yellow, cyan and purple","Curtain","Opening"],["Close curtain yellow, cyan and purple","Curtain","Closing"],["Forward follow rainbow","Follow","Forward"],["Backward follow rainbow","Follow","Backward"],["Forward follow red, green and blue","Follow","Forward"],["Backward follow red, green and blue","Follow","Backward"],["Forward follow yellow, cyan and purple","Follow","Forward"],["Backward follow yellow, cyan and purple","Follow","Backward"],["Forward float 7 colors","Float","Forward"],["Backward float 7 colors","Float","Backward"],["Forward float red, green and blue","Float","Forward"],["Backward float red, green and blue","Float","Backward"],["Forward float yellow, cyan and purple","Float","Forward"],["Backward float yellow, cyan and purple","Float","Backward"],["Jump 7 colors","Jump","In place"],["Jump red, green and blue","Jump","In place"],["Jump yellow, cyan and purple","Jump","In place"],["Strobe 7 colors","Strobe","In place"],["Strobe red, green and blue","Strobe","In place"],["Strobe yellow, cyan and purple","Strobe","In place"],["Fade 7 and colors","Fade","In place"],["Fade red and yellow","Fade","In place"],["Fade red and purple","Fade","In place"],["Fade green and cyan","Fade","In place"],["Fade green and yellow","Fade","In place"],["Fade blue and purple","Fade","In place"],["Close curtain red","Curtain","Closing"],["Close curtain green","Curtain","Closing"],["Close curtain blue","Curtain","Closing"],["Close curtain yellow","Curtain","Closing"],["Close curtain cyan","Curtain","Closing"],["Close curtain purple","Curtain","Closing"],["Close curtain white","Curtain","Closing"],["Open curtain red","Curtain","Opening"],["Open curtain green","Curtain","Opening"],["Open curtain blue","Curtain","Opening"],["Open curtain yellow","Curtain","Opening"],["Open curtain cyan","Curtain","Opening"],["Open curtain purple","Curtain","Opening"],["Open curtain white","Curtain","Opening"],["Heap up red","Stack up","In place"],["Heap up green","Stack up","In place"],["Heap up blue","Stack up","In place"],["Heap up yellow","Stack up","In place"],["Heap up cyan","Stack up","In place"],["Heap up purple","Stack up","In place"],["Heap up white","Stack up","In place"],["Forward run red","Run","Forward"],["Backward run red","Run","Backward"],["Forward run green","Run","Forward"],["Backward run green","Run","Backward"],["Forward run blue","Run","Forward"],["Backward run blue","Run","Backward"],["Forward run yellow","Run","Forward"],["Backward run yellow","Run","Backward"],["Forward run cyan","Run","Forward"],["Backward run cyan","Run","Backward"],["Forward run purple","Run","Forward"],["Backward run purple","Run","Backward"],["Forward run white","Run","Forward"],["Backward run white","Run","Backward"],["Forward run 7 colors","Run","Forward"],["Backward run 7 colors","Run","Backward"],["Forward run red, green and blue","Run","Forward"],["Backward run red, green and blue","Run","Backward"],["Forward run yellow, cyan and purple","Run","Forward"],["Backward run yellow, cyan and purple","Run","Backward"],["Forward run blue, yellow and purple","Run","Forward"],["Forward run green, blue and yellow","Run","Forward"],["Backward run blue, yellow and purple","Run","Backward"],["Forward run red on white","Run on a background","Forward"],["Backward run red on white","Run on a background","Backward"],["Forward run green on red","Run on a background","Forward"],["Backward run green on red","Run on a background","Backward"],["Forward run blue on green","Run on a background","Forward"],["Backward run blue on green","Run on a background","Backward"],["Forward run yellow on blue","Run on a background","Forward"],["Backward run yellow on blue","Run on a background","Backward"],["Forward run cyan on yellow","Run on a background","Forward"],["Backward run cyan on yellow","Run on a background","Backward"],["Forward run purple on cyan","Run on a background","Forward"],["Backward run purple on cyan","Run on a background","Backward"],["Forward run white on purple","Run on a background","Forward"],["Backward run white on purple","Run on a background","Backward"],["Forward run white on red","Run on a background","Forward"],["Backward run white on red","Run on a background","Backward"],["Forward run 7 colors on red","Run on a background","Forward"],["Backward run 7 colors on red","Run on a background","Backward"],["Forward run 7 colors on green","Run on a background","Forward"],["Backward run 7 colors on green","Run on a background","Backward"],["Forward run 7 colors on blue","Run on a background","Forward"],["Backward run 7 colors on blue","Run on a background","Backward"],["Forward run 7 colors on yellow","Run on a background","Forward"],["Backward run 7 colors on yellow","Run on a background","Backward"],["Forward run 7 colors on cyan","Run on a background","Forward"],["Backward run 7 colors on cyan","Run on a background","Backward"],["Forward run 7 colors on purple","Run on a background","Forward"],["Backward run 7 colors on purple","Run on a background","Backward"],["Forward run 7 colors on white","Run on a background","Forward"],["Backward run 7 colors on white","Run on a background","Backward"],["Forward flow white, red and white","Flow","Forward"],["Backward flow white, red and white","Flow","Backward"],["Forward flow white, green and white","Flow","Forward"],["Backward flow white, green and white","Flow","Backward"],["Forward flow white, blue and white","Flow","Forward"],["Backward flow white, blue and white","Flow","Backward"],["Forward flow white, yellow and white","Flow","Forward"],["Backward flow white, yellow and white","Flow","Backward"],["Forward flow white, green and white","Flow","Forward"],["Backward flow white, green and white","Flow","Backward"],["Forward flow white, purple and white","Flow","Forward"],["Backward flow white, purple and white","Flow","Backward"],["Forward flow red, white and red","Flow","Forward"],["Backward flow red, white and red","Flow","Backward"],["Forward flow green, white and green","Flow","Forward"],["Backward flow green, white and green","Flow","Backward"],["Forward flow blue, white and blue","Flow","Forward"],["Backward flow blue, white and blue","Flow","Backward"],["Forward flow yellow, white and yellow","Flow","Forward"],["Backward flow yellow, white and yellow","Flow","Backward"],["Forward flow cyan, white and cyan","Flow","Forward"],["Backward flow cyan, white and cyan","Flow","Backward"],["Forward flow purple, white and purple","Flow","Forward"],["Backward flow purple, white and purple","Flow","Backward"],["Forward run green on blue","Run on a background","Forward"],["Backward run green on blue","Run on a background","Backward"],["Forward run green on red","Run on a background","Forward"],["Backward run green on red","Run on a background","Backward"],["Forward run red on blue","Run on a background","Forward"],["Backward run red on blue","Run on a background","Backward"],["Forward run cyan on yellow","Run on a background","Forward"],["Backward run cyan on yellow","Run on a background","Backward"],["Forward run yellow on purple","Run on a background","Forward"],["Backward run yellow on purple","Run on a background","Backward"],["Forward run white on yellow","Run on a background","Forward"],["Backward run white on yellow","Run on a background","Backward"],["Forward run yellow on white","Run on a background","Forward"],["Backward run yellow on white","Run on a background","Backward"],["Forward swab 7 colors","Swab","Forward"],["Backward swab 7 colors","Swab","Backward"],["Forward swab red, green and blue","Swab","Forward"],["Backward swab red, green and blue","Swab","Backward"],["Forward swab yellow, cyan and purple","Swab","Forward"],["Backward swab yellow, cyan and purple","Swab","Backward"],["Open curtain swab 7 colors","Swab","Opening"],["Close curtain swab 7 colors","Swab","Closing"],["Open curtain swab red, green and blue","Swab","Opening"],["Close curtain swab red, green and blue","Swab","Closing"],["Open curtain swab yellow, cyan and purple","Swab","Opening"],["Close curtain swab yellow, cyan and purple","Swab","Closing"]];
-const fxName=n=>FX[n-1]?FX[n-1][0]:'Effect '+n;
-let fDir='Both',bGroup=null;
-const DIRS=['Both','Forward','Backward'];
-const dirOk=x=>fDir==='Both'||x[2]==='In place'||(fDir==='Forward'?(x[2]==='Forward'||x[2]==='Opening'):(x[2]==='Backward'||x[2]==='Closing'));
-const visible=()=>{const out=[];FX.forEach((x,i)=>{if((!bGroup||x[1]===bGroup)&&dirOk(x))out.push(i+1)});return out};
-function showEff(n){$('effName').textContent=fxName(n);const x=FX[n-1];$('effMeta').textContent=x?x[1]+', '+x[2].toLowerCase():'';
+const FX=[["Forward dreaming","Dreaming","Forward"],["Backward dreaming","Dreaming","Backward"],["Forward 7 colors","Color chase","Forward"],["Backward 7 colors","Color chase","Backward"],["Forward red, green and blue","Color chase","Forward"],["Backward red, green and blue","Color chase","Backward"],["Forward yellow, cyan and purple","Color chase","Forward"],["Backward yellow, cyan and purple","Color chase","Backward"],["Forward 6 colors, red","6-color chase","Forward"],["Backward 6 colors, red","6-color chase","Backward"],["Forward 6 colors, green","6-color chase","Forward"],["Backward 6 colors, green","6-color chase","Backward"],["Forward 6 colors, blue","6-color chase","Forward"],["Backward 6 colors, blue","6-color chase","Backward"],["Forward 6 colors, cyan","6-color chase","Forward"],["Backward 6 colors, cyan","6-color chase","Backward"],["Forward 6 colors, yellow","6-color chase","Forward"],["Backward 6 colors, yellow","6-color chase","Backward"],["Forward 6 colors, purple","6-color chase","Forward"],["Backward 6 colors, purple","6-color chase","Backward"],["Forward 6 colors, white","6-color chase","Forward"],["Backward 6 colors, white","6-color chase","Backward"],["Forward trailing 7 colors","Trailing","Forward"],["Backward trailing 7 colors","Trailing","Backward"],["Forward trailing red","Trailing","Forward"],["Backward trailing red","Trailing","Backward"],["Forward trailing green","Trailing","Forward"],["Backward trailing green","Trailing","Backward"],["Forward trailing blue","Trailing","Forward"],["Backward trailing blue","Trailing","Backward"],["Forward trailing yellow","Trailing","Forward"],["Backward trailing yellow","Trailing","Backward"],["Forward trailing cyan","Trailing","Forward"],["Backward trailing cyan","Trailing","Backward"],["Forward trailing purple","Trailing","Forward"],["Backward trailing purple","Trailing","Backward"],["Forward trailing white","Trailing","Forward"],["Backward trailing white","Trailing","Backward"],["Forward streaming 7 colors","Streaming","Forward"],["Backward streaming 7 colors","Streaming","Backward"],["Forward stream red, green and blue","Streaming","Forward"],["Backward stream red, green and blue","Streaming","Backward"],["Forward stream yellow, cyan and purple","Streaming","Forward"],["Backward stream yellow, cyan and purple","Streaming","Backward"],["Forward stream red and green","Streaming","Forward"],["Backward stream red and green","Streaming","Backward"],["Forward stream green and blue","Streaming","Forward"],["Backward stream green and blue","Streaming","Backward"],["Forward stream yellow and blue","Streaming","Forward"],["Backward stream yellow and blue","Streaming","Backward"],["Forward stream yellow and cyan","Streaming","Forward"],["Backward stream yellow and cyan","Streaming","Backward"],["Forward stream cyan and purple","Streaming","Forward"],["Backward stream cyan and purple","Streaming","Backward"],["Forward stream black and white","Streaming","Forward"],["Backward stream black and white","Streaming","Backward"],["Open curtain 7 colors","Curtain","Opening"],["Close curtain 7 colors","Curtain","Closing"],["Open curtain red, green and blue","Curtain","Opening"],["Close curtain red, green and blue","Curtain","Closing"],["Open curtain yellow, cyan and purple","Curtain","Opening"],["Close curtain yellow, cyan and purple","Curtain","Closing"],["Forward follow rainbow","Follow","Forward"],["Backward follow rainbow","Follow","Backward"],["Forward follow red, green and blue","Follow","Forward"],["Backward follow red, green and blue","Follow","Backward"],["Forward follow yellow, cyan and purple","Follow","Forward"],["Backward follow yellow, cyan and purple","Follow","Backward"],["Forward float 7 colors","Float","Forward"],["Backward float 7 colors","Float","Backward"],["Forward float red, green and blue","Float","Forward"],["Backward float red, green and blue","Float","Backward"],["Forward float yellow, cyan and purple","Float","Forward"],["Backward float yellow, cyan and purple","Float","Backward"],["Jump 7 colors","Jump","In place"],["Jump red, green and blue","Jump","In place"],["Jump yellow, cyan and purple","Jump","In place"],["Strobe 7 colors","Strobe","In place"],["Strobe red, green and blue","Strobe","In place"],["Strobe yellow, cyan and purple","Strobe","In place"],["Fade 7 colors","Fade","In place"],["Fade red and yellow","Fade","In place"],["Fade red and purple","Fade","In place"],["Fade green and cyan","Fade","In place"],["Fade green and yellow","Fade","In place"],["Fade blue and purple","Fade","In place"],["Close curtain red","Curtain","Closing"],["Close curtain green","Curtain","Closing"],["Close curtain blue","Curtain","Closing"],["Close curtain yellow","Curtain","Closing"],["Close curtain cyan","Curtain","Closing"],["Close curtain purple","Curtain","Closing"],["Close curtain white","Curtain","Closing"],["Open curtain red","Curtain","Opening"],["Open curtain green","Curtain","Opening"],["Open curtain blue","Curtain","Opening"],["Open curtain yellow","Curtain","Opening"],["Open curtain cyan","Curtain","Opening"],["Open curtain purple","Curtain","Opening"],["Open curtain white","Curtain","Opening"],["Heap up red","Stack up","In place"],["Heap up green","Stack up","In place"],["Heap up blue","Stack up","In place"],["Heap up yellow","Stack up","In place"],["Heap up cyan","Stack up","In place"],["Heap up purple","Stack up","In place"],["Heap up white","Stack up","In place"],["Forward run red","Run","Forward"],["Backward run red","Run","Backward"],["Forward run green","Run","Forward"],["Backward run green","Run","Backward"],["Forward run blue","Run","Forward"],["Backward run blue","Run","Backward"],["Forward run yellow","Run","Forward"],["Backward run yellow","Run","Backward"],["Forward run cyan","Run","Forward"],["Backward run cyan","Run","Backward"],["Forward run purple","Run","Forward"],["Backward run purple","Run","Backward"],["Forward run white","Run","Forward"],["Backward run white","Run","Backward"],["Forward run 7 colors","Run","Forward"],["Backward run 7 colors","Run","Backward"],["Forward run red, green and blue","Run","Forward"],["Backward run red, green and blue","Run","Backward"],["Forward run yellow, cyan and purple","Run","Forward"],["Backward run yellow, cyan and purple","Run","Backward"],["Forward run blue, yellow and purple","Run","Forward"],["Forward run green, blue and yellow","Run","Forward"],["Backward run blue, yellow and purple","Run","Backward"],["Forward run red on white","Run on a background","Forward"],["Backward run red on white","Run on a background","Backward"],["Forward run green on red","Run on a background","Forward"],["Backward run green on red","Run on a background","Backward"],["Forward run blue on green","Run on a background","Forward"],["Backward run blue on green","Run on a background","Backward"],["Forward run yellow on blue","Run on a background","Forward"],["Backward run yellow on blue","Run on a background","Backward"],["Forward run cyan on yellow","Run on a background","Forward"],["Backward run cyan on yellow","Run on a background","Backward"],["Forward run purple on cyan","Run on a background","Forward"],["Backward run purple on cyan","Run on a background","Backward"],["Forward run white on purple","Run on a background","Forward"],["Backward run white on purple","Run on a background","Backward"],["Forward run white on red","Run on a background","Forward"],["Backward run white on red","Run on a background","Backward"],["Forward run 7 colors on red","Run on a background","Forward"],["Backward run 7 colors on red","Run on a background","Backward"],["Forward run 7 colors on green","Run on a background","Forward"],["Backward run 7 colors on green","Run on a background","Backward"],["Forward run 7 colors on blue","Run on a background","Forward"],["Backward run 7 colors on blue","Run on a background","Backward"],["Forward run 7 colors on yellow","Run on a background","Forward"],["Backward run 7 colors on yellow","Run on a background","Backward"],["Forward run 7 colors on cyan","Run on a background","Forward"],["Backward run 7 colors on cyan","Run on a background","Backward"],["Forward run 7 colors on purple","Run on a background","Forward"],["Backward run 7 colors on purple","Run on a background","Backward"],["Forward run 7 colors on white","Run on a background","Forward"],["Backward run 7 colors on white","Run on a background","Backward"],["Forward flow white, red and white","Flow","Forward"],["Backward flow white, red and white","Flow","Backward"],["Forward flow white, green and white","Flow","Forward"],["Backward flow white, green and white","Flow","Backward"],["Forward flow white, blue and white","Flow","Forward"],["Backward flow white, blue and white","Flow","Backward"],["Forward flow white, yellow and white","Flow","Forward"],["Backward flow white, yellow and white","Flow","Backward"],["Forward flow white, green and white","Flow","Forward"],["Backward flow white, green and white","Flow","Backward"],["Forward flow white, purple and white","Flow","Forward"],["Backward flow white, purple and white","Flow","Backward"],["Forward flow red, white and red","Flow","Forward"],["Backward flow red, white and red","Flow","Backward"],["Forward flow green, white and green","Flow","Forward"],["Backward flow green, white and green","Flow","Backward"],["Forward flow blue, white and blue","Flow","Forward"],["Backward flow blue, white and blue","Flow","Backward"],["Forward flow yellow, white and yellow","Flow","Forward"],["Backward flow yellow, white and yellow","Flow","Backward"],["Forward flow cyan, white and cyan","Flow","Forward"],["Backward flow cyan, white and cyan","Flow","Backward"],["Forward flow purple, white and purple","Flow","Forward"],["Backward flow purple, white and purple","Flow","Backward"],["Forward run green on blue","Run on a background","Forward"],["Backward run green on blue","Run on a background","Backward"],["Forward run green on red","Run on a background","Forward"],["Backward run green on red","Run on a background","Backward"],["Forward run red on blue","Run on a background","Forward"],["Backward run red on blue","Run on a background","Backward"],["Forward run cyan on yellow","Run on a background","Forward"],["Backward run cyan on yellow","Run on a background","Backward"],["Forward run yellow on purple","Run on a background","Forward"],["Backward run yellow on purple","Run on a background","Backward"],["Forward run white on yellow","Run on a background","Forward"],["Backward run white on yellow","Run on a background","Backward"],["Forward run yellow on white","Run on a background","Forward"],["Backward run yellow on white","Run on a background","Backward"],["Forward swab 7 colors","Swab","Forward"],["Backward swab 7 colors","Swab","Backward"],["Forward swab red, green and blue","Swab","Forward"],["Backward swab red, green and blue","Swab","Backward"],["Forward swab yellow, cyan and purple","Swab","Forward"],["Backward swab yellow, cyan and purple","Swab","Backward"],["Open curtain swab 7 colors","Swab","Opening"],["Close curtain swab 7 colors","Swab","Closing"],["Open curtain swab red, green and blue","Swab","Opening"],["Close curtain swab red, green and blue","Swab","Closing"],["Open curtain swab yellow, cyan and purple","Swab","Opening"],["Close curtain swab yellow, cyan and purple","Swab","Closing"]];
+/* pair each forward effect with its backward twin so the list shows one row per effect */
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ENTRIES=[],BYNUM={};
+(()=>{const idx={};FX.forEach(([name,t,d],i)=>{const n=i+1;
+  const slot=d==='Forward'||d==='Opening'?'f':d==='Backward'||d==='Closing'?'b':'one';
+  let base=cap(name.replace(/^(Forward|Backward|Open|Close) /,''));
+  let key=t+'|'+base,k=1;
+  while(idx[key]&&(slot==='one'||idx[key][slot]!=null)){k++;key=t+'|'+base+' ('+k+')'}
+  if(!idx[key]){idx[key]={t,base:k>1?base+' ('+k+')':base,f:null,b:null,one:null};ENTRIES.push(idx[key])}
+  idx[key][slot]=n;BYNUM[n]=idx[key]})})();
+const fxName=n=>BYNUM[n]?BYNUM[n].base:'Effect '+n;
+const dirOf=n=>{const e=BYNUM[n];return !e||e.one?null:e.f===n?'Forward':'Backward'};
+let fDir=store.get('fxDir','Forward');
+const pick=e=>e.one||(fDir==='Forward'?(e.f??e.b):(e.b??e.f));
+const visible=()=>ENTRIES.map(pick);
+function setDirUI(){document.querySelectorAll('#dirTop button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===fDir))}
+function showEff(n){$('effName').textContent=fxName(n);const e=BYNUM[n];$('effMeta').textContent=e?e.t:'';
   document.querySelectorAll('.fx button').forEach(b=>b.classList.toggle('now',+b.dataset.n===n))}
 function drawFxList(){
   const open=new Set([...document.querySelectorAll('.group[open]')].map(d=>d.dataset.t));
-  const types=[...new Set(FX.map(x=>x[1]))];
-  $('dirVal').textContent=fDir==='Both'?'Both':fDir+' only';
+  const types=[...new Set(ENTRIES.map(e=>e.t))];
+  setDirUI();
   $('groups').innerHTML=types.map(t=>{
-    const items=[];FX.forEach((x,i)=>{if(x[1]===t&&dirOk(x))items.push(i+1)});
+    const items=ENTRIES.filter(e=>e.t===t);
     return `<details class="group" data-t="${t}"${open.has(t)?' open':''}><summary>${t}<span class="c">${items.length}</span><span class="sp"></span></summary>
-      <button class="gb" data-b="${t}">Browse this group</button>
-      <div class="list fx">${items.map(n=>`<button data-n="${n}"><span class="n wide">${n}</span><span class="t">${FX[n-1][0]}</span></button>`).join('')}</div></details>`}).join('');
+      <div class="list fx">${items.map(e=>{const n=pick(e);return `<button data-n="${n}"><span class="n wide">${n}</span><span class="t">${esc(e.base)}</span></button>`}).join('')}</div></details>`}).join('');
   showEff(+$('eff').value)}
-$('dirBtn').onclick=()=>{fDir=DIRS[(DIRS.indexOf(fDir)+1)%3];drawFxList();if(browsing){stopBrowse();startBrowse()}};
+$('dirTop').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.d===fDir)return;fDir=b.dataset.d;store.set('fxDir',fDir);drawFxList();
+  const cur=+$('eff').value,en=BYNUM[cur];
+  if(look.type==='effect'&&en&&!en.one&&ch){const was=manual;manual=false;playE(pick(en));manual=was}
+  if(browsing){stopBrowse();startBrowse()}};
 $('groups').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.b){bGroup=b.dataset.b;stopBrowse();startBrowse();return}
   if(needConn())return;playE(+b.dataset.n)};
 
 const clampE=n=>{n=Math.round(n)||1;return n>210?1:n<1?210:n};
-function playE(n){stopBrowseIfManual();mode=0;n=clampE(n);$('eff').value=n;showEff(n);send([0xFF,0x03,n,0xFF,0xFF,0xFF,0xFF]);look={...look,type:'effect',value:n};showPreview();saveLook()}
+function playE(n){stopBrowseIfManual();mode=0;n=clampE(n);$('eff').value=n;const dd=dirOf(n);if(dd&&dd!==fDir){fDir=dd;store.set('fxDir',fDir);drawFxList()}showEff(n);send([0xFF,0x03,n,0xFF,0xFF,0xFF,0xFF]);look={...look,type:'effect',value:n};showPreview();saveLook()}
 let browsing=null,manual=true;
 function stopBrowseIfManual(){if(manual)stopBrowse()}
 $('play').onclick=()=>{if(needConn())return;playE(+$('eff').value)};
@@ -420,10 +461,10 @@ function sendSpd(v){send([0xFF,0x02,v,0xFF,0x00,0xFF,0xFF])}
 $('spd').addEventListener('input',e=>{const v=+e.target.value;$('sv').textContent=v;drawSegs('spdSegs',v);look.spd=v;saveLook();throttle(()=>sendSpd(v))});
 
 let secs=4;
-document.querySelectorAll('.seg3 button').forEach(b=>b.onclick=()=>{secs=+b.dataset.s;document.querySelectorAll('.seg3 button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(browsing){stopBrowse();startBrowse()}});
-function startBrowse(){if(needConn())return;manual=false;const v=visible();if(v.length&&!v.includes(+$('eff').value))$('eff').value=v[0];playE(+$('eff').value);manual=true;browsing=setInterval(()=>{manual=false;const v=visible(),cur=+$('eff').value;let i=v.indexOf(cur);const nx=v.length?v[(i+1)%v.length]:cur+1;playE(nx);manual=true},secs*1000);$('browse').textContent=bGroup?'Stop browsing '+bGroup.toLowerCase():'Stop browsing';$('browse').classList.remove('go');wake()}
+document.querySelectorAll('#secSeg button').forEach(b=>b.onclick=()=>{secs=+b.dataset.s;document.querySelectorAll('#secSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(browsing){stopBrowse();startBrowse()}});
+function startBrowse(){if(needConn())return;manual=false;const v=visible();if(v.length&&!v.includes(+$('eff').value))$('eff').value=v[0];playE(+$('eff').value);manual=true;browsing=setInterval(()=>{manual=false;const v=visible(),cur=+$('eff').value;let i=v.indexOf(cur);const nx=v.length?v[(i+1)%v.length]:cur+1;playE(nx);manual=true},secs*1000);$('browse').textContent='Stop browsing';$('browse').classList.remove('go');wake()}
 function stopBrowse(){if(!browsing){return}clearInterval(browsing);browsing=null;$('browse').textContent='Start browsing';$('browse').classList.add('go')}
-$('browse').onclick=()=>{if(browsing)stopBrowse();else{bGroup=null;startBrowse()}};
+$('browse').onclick=()=>browsing?stopBrowse():startBrowse();
 
 function drawFavs(){
   const f=store.get('favs2',null)??store.get('favs',[]).map(n=>({n,name:''}));
@@ -440,16 +481,58 @@ editable('editFavs','favSec',drawFavs);
 /* ---------- gradients ---------- */
 let gcols=['#ff0000','#0000ff'];
 function drawG(){
-  $('gcols').innerHTML=gcols.map((c,i)=>`<label style="background:${c}"><span class="sr">Gradient color ${i+1}</span><input type="color" value="${c}" data-i="${i}"></label>`).join('');
+  const g=$('gcols');
+  g.innerHTML=gcols.map((c,i)=>`<div class="gbox" data-i="${i}" style="background:${c}" role="button" tabindex="0" aria-label="Color ${i+1}, ${c}. Tap to change, drag to move."><input type="color" value="${c}" tabindex="-1" aria-hidden="true"><button class="rm" aria-label="Remove color ${i+1}">✕</button></div>`).join('')
+    +(gcols.length<8?'<button class="gadd" id="gadd" aria-label="Add a color">+</button>':'');
 }
-$('gcols').addEventListener('input',e=>{const i=+e.target.dataset.i;gcols[i]=e.target.value;e.target.parentElement.style.background=e.target.value});
-$('gadd').onclick=()=>{if(gcols.length>=8){toast('8 colors max');return}gcols.push(gcols[gcols.length-1]);drawG()};
-$('grem').onclick=()=>{if(gcols.length<=2){toast('2 colors minimum');return}gcols.pop();drawG()};
+function openPick(box){const inp=box.querySelector('input');try{inp.showPicker()}catch(e){inp.click()}}
+$('gcols').addEventListener('input',e=>{const box=e.target.closest('.gbox');if(!box)return;const i=+box.dataset.i;gcols[i]=e.target.value;box.style.background=e.target.value});
+$('gcols').addEventListener('change',e=>{if(e.target.closest('.gbox')&&ch)playG(gcols)});
+$('gcols').addEventListener('keydown',e=>{const box=e.target.closest('.gbox');if(box&&e.target===box&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPick(box)}});
+$('gcols').addEventListener('click',e=>{
+  if(e.target.id==='gadd'){if(gcols.length>=8)return;gcols.push('#ffffff');drawG();const bx=$('gcols').querySelectorAll('.gbox');openPick(bx[bx.length-1]);return}
+  const rm=e.target.closest('.rm');
+  if(rm){if(gcols.length<=2){toast('A gradient needs at least 2 colors');return}gcols.splice(+rm.parentElement.dataset.i,1);drawG();return}
+});
+/* drag to reorder; a tap without movement opens the color picker */
+let dr=null;
+$('gcols').addEventListener('pointerdown',e=>{
+  const box=e.target.closest('.gbox');if(!box||e.target.closest('.rm'))return;
+  dr={box,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,from:+box.dataset.i,to:+box.dataset.i,rects:[...$('gcols').querySelectorAll('.gbox')].map(b=>b.getBoundingClientRect())};
+  box.setPointerCapture(e.pointerId);
+});
+$('gcols').addEventListener('pointermove',e=>{
+  if(!dr||e.pointerId!==dr.id)return;
+  const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+  if(!dr.moved&&Math.hypot(dx,dy)<8)return;
+  if(!dr.moved){dr.moved=true;dr.box.classList.add('lift');[...$('gcols').querySelectorAll('.gbox')].forEach(b=>{if(b!==dr.box)b.classList.add('shift')})}
+  dr.box.style.transform=`translate(${dx}px,${dy}px)`;
+  let best=dr.from,bd=1e9;dr.rects.forEach((r,i)=>{const d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=i}});
+  dr.to=best;
+  const boxes=[...$('gcols').querySelectorAll('.gbox')];
+  boxes.forEach((b,i)=>{if(b===dr.box)return;let j=i;
+    if(dr.from<dr.to&&i>dr.from&&i<=dr.to)j=i-1;else if(dr.from>dr.to&&i<dr.from&&i>=dr.to)j=i+1;
+    const r0=dr.rects[i],r1=dr.rects[j];b.style.transform=`translate(${r1.left-r0.left}px,${r1.top-r0.top}px)`});
+});
+function endDrag(e){
+  if(!dr||e.pointerId!==dr.id)return;const d=dr;dr=null;
+  if(!d.moved){openPick(d.box);return}
+  const c=gcols.splice(d.from,1)[0];gcols.splice(d.to,0,c);drawG();if(ch&&d.from!==d.to)playG(gcols);
+}
+$('gcols').addEventListener('pointerup',endDrag);
+$('gcols').addEventListener('pointercancel',e=>{if(dr&&e.pointerId===dr.id){dr=null;drawG()}});
 $('gflip').onclick=()=>{gcols.reverse();drawG()};
 function playG(cols){stopBrowse();mode=0;send([0xFF,0x13,0x00,0xFF,0xFF,0xFF,0xFF]);cols.forEach((c,i)=>{const[r,g,b]=rgbOf(c);send([i+1,0x0E,0xFD,r,g,b,cols.length])});look={...look,type:'grad',value:[...cols]};showPreview();saveLook()}
 $('gplay').onclick=()=>{if(needConn())return;playG(gcols)};
 
-const GPRE=[['Sunset',['#ff2a00','#ff8a00','#ff0080']],['Ocean',['#0040ff','#00c8ff','#00ffc8']],['Aurora',['#00ff60','#00c8ff','#7a00ff']],['Synthwave',['#ff00aa','#7a00ff','#00c8ff']],['Fire',['#ff0000','#ff5a00','#ffaa00']],['Ice',['#ffffff','#00c8ff','#0040ff']],['Toxic',['#7dff00','#00ff40','#00ffc8']],['Royal',['#0000ff','#7a00ff','#c800ff']]];
+const GPRE=[
+['Sunset',['#ff2a00','#ff8a00','#ff0080']],['Ocean',['#0040ff','#00c8ff','#00ffc8']],['Aurora',['#00ff60','#00c8ff','#7a00ff']],['Synthwave',['#ff00aa','#7a00ff','#00c8ff']],
+['Fire',['#ff0000','#ff5a00','#ffaa00']],['Ice',['#ffffff','#00c8ff','#0040ff']],['Toxic',['#7dff00','#00ff40','#00ffc8']],['Royal',['#0000ff','#7a00ff','#c800ff']],
+['Rainbow',['#ff0000','#ff8a00','#ffe600','#00ff40','#00c8ff','#0040ff','#7a00ff']],['Miami',['#ff00aa','#00ffc8']],['Cotton candy',['#ff4fd8','#ffffff','#4fc3ff']],['Tropical',['#ffaa00','#00ffc8','#ff0060']],
+['Lava',['#ff0000','#ff2a00','#ff5a00','#ff0000']],['Deep sea',['#000a40','#0040ff','#00ffc8']],['Forest',['#00ff40','#7dff00','#00a020']],['Galaxy',['#3a00ff','#c800ff','#ff00aa','#0040ff']],
+['Candy cane',['#ff0000','#ffffff']],['Mint',['#00ffc8','#ffffff']],['Peach',['#ff5a00','#ff9aa0','#ffd0a0']],['Lemon lime',['#ffe600','#7dff00']],
+['Blue flame',['#ffffff','#00c8ff','#0000ff']],['Grape',['#7a00ff','#ff00aa']],['Cyber',['#00ffc8','#0040ff','#ff00aa']],['Night drive',['#ff0000','#7a00ff','#0000ff']],
+['Golden hour',['#ff5a00','#ffaa00','#ffe600']],['Northern lights',['#00ff60','#00ffc8','#0040ff','#c800ff']],['Neon',['#ff0060','#ffe600','#00ff40','#00c8ff']],['Ember',['#ff2a00','#ff0060','#7a00ff']]];
 const bar=c=>`<span class="bar" style="background:linear-gradient(90deg,${c.join(',')})"></span>`;
 $('gpresets').innerHTML=GPRE.map(([n,c],i)=>`<button data-i="${i}">${bar(c)}<span class="t">${n}</span></button>`).join('');
 $('gpresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;gcols=[...GPRE[+b.dataset.i][1]];drawG();if(ch)playG(gcols)};
@@ -485,9 +568,36 @@ let lock=null;
 async function wake(){if(!$('awake').checked&&!browsing)return;try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
 $('awake').onchange=e=>{store.set('awake',e.target.checked);if(e.target.checked)wake();else if(lock){lock.release();lock=null}};
 
+/* ---------- backup ---------- */
+const KEYS=['colors','favs2','grads','scenes','look','restore','awake'];
+function counts(){return `${store.get('colors',[]).length} colors, ${store.get('favs2',[]).length} effects, ${store.get('grads',[]).length} gradients, ${store.get('scenes',[]).length} scenes saved`}
+function showBk(){$('bkInfo').textContent=counts()+'. Last backup: '+(store.get('lastBackup',null)?new Date(store.get('lastBackup')).toLocaleDateString():'never')+'.'}
+$('bkSave').onclick=async()=>{
+  const data={app:'gr86-lights',version:1,saved:new Date().toISOString()};KEYS.forEach(k=>{const v=store.get(k,null);if(v!==null)data[k]=v});
+  const t=new Date(),name='gr86-lights-backup-'+t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')+'.json';
+  const file=new File([JSON.stringify(data,null,1)],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'GR86 lights backup'})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+    store.set('lastBackup',Date.now());showBk();toast('Backup saved');
+  }catch(e){if(e.name!=='AbortError')toast('Backup not saved: '+e.message)}
+};
+$('bkLoad').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(d.app!=='gr86-lights')throw new Error('this is not a GR86 lights backup');
+    if(!confirm('Restore this backup? It replaces what is saved now.'))return;
+    KEYS.forEach(k=>{if(k in d)store.set(k,d[k])});
+    toast('Backup restored');setTimeout(()=>location.reload(),700);
+  }catch(err){toast('Could not restore: '+err.message)}
+};
+/* ask the browser to keep this site's data instead of clearing it */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
 /* ---------- tabs ---------- */
 const tabs=[...document.querySelectorAll('nav button')];
-function showTab(p){tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.p===p));['color','fx','grad','scenes'].forEach(x=>$('p-'+x).hidden=x!==p);store.set('tab',p);scrollTo(0,0)}
+function showTab(p){document.body.dataset.tab=p;if(p==='scenes')showBk();tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.p===p));['color','fx','grad','scenes'].forEach(x=>$('p-'+x).hidden=x!==p);store.set('tab',p);scrollTo(0,0)}
 tabs.forEach(t=>t.onclick=()=>showTab(t.dataset.p));
 
 /* ---------- start ---------- */
@@ -497,7 +607,7 @@ makeSegs('briSegs');makeSegs('spdSegs');drawSegs('briSegs',look.bri||100);drawSe
 if(look.type==='effect')$('eff').value=look.value;
 if(look.type==='grad')gcols=[...look.value];
 syncWheel(look.type==='color'?look.value:'#ff0000');
-drawFxList();drawSaved();drawFavs();drawG();drawGS();drawScenes();showPreview();
+showBk();drawFxList();drawSaved();drawFavs();drawG();drawGS();drawScenes();showPreview();
 showTab(store.get('tab','color'));
 if($('awake').checked)wake();
 }
